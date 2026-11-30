@@ -17,7 +17,7 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * The first-person shimmer experiment: which route is switched on, its test colour, and one log line each
+ * The first-person arm experiment: which route is switched on, its test colour, and one log line each
  * time a route draws something new. A selected method draws whatever the shield state is.
  */
 public final class ArmShimmer {
@@ -48,7 +48,6 @@ public final class ArmShimmer {
 
     private static final Set<String> logged = new HashSet<>();
     private static Method method = Method.OFF;
-    private static boolean item;
 
     private ArmShimmer() {}
 
@@ -62,20 +61,10 @@ public final class ArmShimmer {
         return method;
     }
 
-    public static boolean item() {
-        return item;
-    }
-
     public static void select(Method next) {
         method = next;
         logged.clear();
         EquipmentOfArrakis.LOGGER.info("ShieldFX arm method selected: {}", next.id);
-    }
-
-    public static void setItem(boolean on) {
-        item = on;
-        logged.clear();
-        EquipmentOfArrakis.LOGGER.info("ShieldFX item tint: {}", on ? "on" : "off");
     }
 
     /** The test colour, with its strength as alpha: for a layer drawn over something. */

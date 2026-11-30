@@ -2,6 +2,7 @@ package com.paulorchard.islandcraft.equipmentofarrakis.client.arm;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.QuadInstance;
+import com.paulorchard.islandcraft.equipmentofarrakis.client.item.ItemShimmer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.model.Model;
@@ -109,7 +110,7 @@ final class TintingCollector implements SubmitNodeCollector {
         for (BakedQuad quad : quads) {
             byAtlas.computeIfAbsent(quad.materialInfo().sprite().atlasLocation(), atlas -> new ArrayList<>()).add(quad);
         }
-        int colour = original ? ArmShimmer.multiplyColour() : ArmShimmer.overlayColour();
+        int colour = original ? ItemShimmer.tintMultiply() : ItemShimmer.tintOverlay();
         byAtlas.forEach((atlas, list) -> (original ? out : out.order(1)).submitCustomGeometry(poseStack,
                 original ? RenderTypes.entityCutout(atlas) : RenderTypes.entityTranslucentEmissive(atlas),
                 (pose, buffer) -> {
@@ -119,7 +120,7 @@ final class TintingCollector implements SubmitNodeCollector {
                     instance.setOverlayCoords(OverlayTexture.NO_OVERLAY);
                     for (BakedQuad quad : list) buffer.putBakedQuad(pose, quad, instance);
                 }));
-        ArmShimmer.drew(itemRoute, hand);
+        ItemShimmer.drewTint(itemRoute, hand);
     }
 
     /** Items with a model of their own (a shield, a trident): their colour is multiplied. */
@@ -130,8 +131,8 @@ final class TintingCollector implements SubmitNodeCollector {
         if (tintItem) {
             OrderedSubmitNodeCollector target = original ? out : out.order(1);
             target.submitModel(model, state, poseStack, renderType, LightCoordsUtil.FULL_BRIGHT, overlayCoords,
-                    ArmShimmer.multiplyColour(), sprite, outlineColor, crumblingOverlay);
-            ArmShimmer.drew(itemRoute, hand);
+                    ItemShimmer.tintMultiply(), sprite, outlineColor, crumblingOverlay);
+            ItemShimmer.drewTint(itemRoute, hand);
         } else if (original) {
             out.submitModel(model, state, poseStack, renderType, lightCoords, overlayCoords, tintedColor, sprite,
                     outlineColor, crumblingOverlay);

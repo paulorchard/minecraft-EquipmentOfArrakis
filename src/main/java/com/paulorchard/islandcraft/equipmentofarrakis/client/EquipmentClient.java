@@ -2,6 +2,7 @@ package com.paulorchard.islandcraft.equipmentofarrakis.client;
 
 import com.paulorchard.islandcraft.equipmentofarrakis.EquipmentOfArrakis;
 import com.paulorchard.islandcraft.equipmentofarrakis.client.arm.ArmShimmer;
+import com.paulorchard.islandcraft.equipmentofarrakis.client.item.ItemShimmer;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -16,5 +17,6 @@ public final class EquipmentClient {
         ShieldHud.register(modBus);
         ShieldControls.register(modBus, NeoForge.EVENT_BUS);
         ArmShimmer.register(modBus, NeoForge.EVENT_BUS);
+        ItemShimmer.register(modBus, NeoForge.EVENT_BUS);
     }
 }

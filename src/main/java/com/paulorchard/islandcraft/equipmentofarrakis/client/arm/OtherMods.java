@@ -26,7 +26,7 @@ public final class OtherMods {
     }
 
     /** "yes", "no" or "unknown". */
-    static String palAnimating(AbstractClientPlayer player) {
+    public static String palAnimating(AbstractClientPlayer player) {
         if (!palPresent()) return "no(absent)";
         try {
             Class<?> avatar = Class.forName(PAL + "IAnimatedAvatar");
@@ -50,12 +50,20 @@ public final class OtherMods {
     }
 
     /** Iris renders the world a second time for shadows; nothing there is on screen. */
-    static boolean irisShadowPass() {
+    public static boolean irisShadowPass() {
+        return irisBoolean("isRenderingShadowPass");
+    }
+
+    public static boolean irisShaderPack() {
+        return irisBoolean("isShaderPackInUse");
+    }
+
+    private static boolean irisBoolean(String method) {
         if (!ModList.get().isLoaded("iris")) return false;
         try {
             Class<?> api = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
             Object instance = api.getMethod("getInstance").invoke(null);
-            return (boolean) api.getMethod("isRenderingShadowPass").invoke(instance);
+            return (boolean) api.getMethod(method).invoke(instance);
         } catch (ReflectiveOperationException | RuntimeException e) {
             return false;
         }

@@ -6,6 +6,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.paulorchard.islandcraft.equipmentofarrakis.EquipmentOfArrakis;
 import com.paulorchard.islandcraft.equipmentofarrakis.client.arm.ArmShimmer;
 import com.paulorchard.islandcraft.equipmentofarrakis.client.arm.OtherMods;
+import com.paulorchard.islandcraft.equipmentofarrakis.client.item.ItemShimmer;
 import com.paulorchard.islandcraft.equipmentofarrakis.core.ShieldState;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -22,8 +23,12 @@ import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import java.util.Locale;
 
 /** The test controls: {@code /arrakis-shieldfx} and three unbound keys. */
-final class ShieldControls {
+public final class ShieldControls {
     static final ShieldState STATE = new ShieldState();
+
+    public static ShieldState state() {
+        return STATE;
+    }
 
     private enum Action { ON, OFF, HIT, SHOT, BREAK }
 
@@ -104,10 +109,19 @@ final class ShieldControls {
         root.then(arm);
 
         LiteralArgumentBuilder<CommandSourceStack> item = Commands.literal("item");
-        for (boolean on : new boolean[] {true, false}) {
-            item.then(Commands.literal(on ? "on" : "off").executes(context -> {
-                ArmShimmer.setItem(on);
-                say("Held item tint: " + (on ? "on" : "off"));
+        item.then(Commands.literal("list").executes(context -> {
+            for (ItemShimmer.Method method : ItemShimmer.Method.values()) {
+                say(method.id + ": " + method.description);
+            }
+            return Command.SINGLE_SUCCESS;
+        }));
+        for (ItemShimmer.Method method : ItemShimmer.Method.values()) {
+            item.then(Commands.literal(method.id).executes(context -> {
+                ItemShimmer.select(method);
+                say("Item method: " + method.id);
+                if (method != ItemShimmer.Method.OFF && STATE.phase(Util.getMillis()) == ShieldState.Phase.OFF) {
+                    say("The shield is off: /arrakis-shieldfx on");
+                }
                 return Command.SINGLE_SUCCESS;
             }));
         }
@@ -116,7 +130,7 @@ final class ShieldControls {
         root.then(Commands.literal("state").executes(context -> {
             String line = "Shield " + name(STATE.phase(Util.getMillis()))
                     + ", arm method " + ArmShimmer.method().id
-                    + ", item tint " + (ArmShimmer.item() ? "on" : "off")
+                    + ", item method " + ItemShimmer.method().id
                     + ", Punchy " + OtherMods.punchyDescription()
                     + ", PAL " + (OtherMods.palPresent() ? "present" : "absent");
             say(line);

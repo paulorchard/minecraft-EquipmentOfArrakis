@@ -1,6 +1,7 @@
 package com.paulorchard.islandcraft.equipmentofarrakis.client.arm;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.paulorchard.islandcraft.equipmentofarrakis.client.item.ItemShimmer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.player.PlayerModel;
@@ -62,11 +63,11 @@ final class VanillaRoutes {
 
     /**
      * Fired for each hand vanilla is about to draw, whatever it holds. Cancels it and draws the same thing
-     * through a collector that adds the tint. Also the held-item tint outside PAL.
+     * through a collector that adds the tint. Also the item method `tint` outside PAL.
      */
     private static void hand(RenderHandEvent event) {
         boolean arm = ArmShimmer.method() == ArmShimmer.Method.HAND;
-        boolean item = ArmShimmer.item();
+        boolean item = ItemShimmer.tints(event.getItemStack());
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null || !arm && !item) return;
         event.setCanceled(true);
