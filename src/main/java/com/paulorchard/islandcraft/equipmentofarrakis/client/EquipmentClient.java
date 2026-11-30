@@ -1,0 +1,20 @@
+package com.paulorchard.islandcraft.equipmentofarrakis.client;
+
+import com.paulorchard.islandcraft.equipmentofarrakis.EquipmentOfArrakis;
+import com.paulorchard.islandcraft.equipmentofarrakis.client.arm.ArmShimmer;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.neoforge.common.NeoForge;
+
+@Mod(value = EquipmentOfArrakis.MOD_ID, dist = Dist.CLIENT)
+public final class EquipmentClient {
+    public EquipmentClient(IEventBus modBus, ModContainer container) {
+        container.registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC);
+        ShieldHud.register(modBus);
+        ShieldControls.register(modBus, NeoForge.EVENT_BUS);
+        ArmShimmer.register(modBus, NeoForge.EVENT_BUS);
+    }
+}
