@@ -53,6 +53,8 @@ Status: partly; the render-state shimmer works in vanilla first person, PAL's mo
 - The dev client crashed (`IllegalStateException: Missing sampler Sampler1`) as soon as a shader pack was in use, with Solas 3.9 and with Complementary Reimagined 5.10.
 - It crashed the same way **with Equipment not loaded at all**, so it is not this mod's doing in that folder.
 - Your instance's log shows Solas in use today on the same NeoForge, with no crash report. I did not find the difference.
+- Retried later at the owner's request, nothing else playing: the same crash with Solas, both with PAL and Weapons present and with only Sodium and Iris.
+- The owner, watching, noticed the crash around the shield and trident. In the log of the Solas retry with PAL and Weapons, `glint` was selected and the shield was the last item switched to when the shaders came on; the trident had not been switched to under `glint`. The first run crashed with an empty hand and a torch in the off hand, so I cannot tie the crash to one item.
 - Iris accepted the `shimmer` pipeline at startup (`shimmer pipeline given to Iris`). Whether it then draws under a pack is unknown.
 
 **Read from source**
