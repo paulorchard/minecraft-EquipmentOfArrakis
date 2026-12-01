@@ -3,6 +3,8 @@ package com.paulorchard.islandcraft.equipmentofarrakis;
 import com.paulorchard.islandcraft.equipmentofarrakis.item.EquipmentItems;
 import com.paulorchard.islandcraft.equipmentofarrakis.network.ShieldNetwork;
 import com.paulorchard.islandcraft.equipmentofarrakis.server.ShieldCommands;
+import com.paulorchard.islandcraft.equipmentofarrakis.server.ShieldDamage;
+import com.paulorchard.islandcraft.equipmentofarrakis.server.ShieldDrop;
 import com.paulorchard.islandcraft.equipmentofarrakis.server.ShieldServer;
 import net.minecraft.resources.Identifier;
 import net.neoforged.bus.api.IEventBus;
@@ -21,6 +23,8 @@ public final class EquipmentOfArrakis {
         EquipmentItems.register(modBus);
         modBus.addListener(ShieldNetwork::register);
         ShieldServer.register(NeoForge.EVENT_BUS);
+        ShieldDamage.register(NeoForge.EVENT_BUS);
+        ShieldDrop.register(NeoForge.EVENT_BUS);
         ShieldCommands.register(NeoForge.EVENT_BUS);
         LOGGER.info("Equipment of Arrakis loaded");
     }

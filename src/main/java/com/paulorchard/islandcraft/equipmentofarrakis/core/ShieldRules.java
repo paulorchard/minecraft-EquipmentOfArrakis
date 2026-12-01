@@ -87,6 +87,13 @@ public final class ShieldRules {
         return null;
     }
 
+    /** The charge a hit can be paid from: -1 unless the shield is up and not dropped. */
+    public int protection(long now, Wearer wearer) {
+        update(now, wearer);
+        Battery battery = wearer.battery();
+        return mode == Mode.UP && dropped(now) == 0 && battery != null ? battery.charge() : -1;
+    }
+
     /** Takes power as a hit would. False with no battery worn. */
     public boolean drain(long now, int amount, Wearer wearer, String by) {
         update(now, wearer);

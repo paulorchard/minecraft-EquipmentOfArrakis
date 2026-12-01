@@ -297,6 +297,33 @@ class ShieldRulesTest {
     }
 
     @Test
+    void onlyARaisedShieldThatIsNotDroppedProtects() {
+        assertEquals(-1, rules.protection(now, wearer()));
+        press();
+        assertEquals(100, rules.protection(now, wearer()));
+        rules.shot(now, wearer(), "test");
+        assertEquals(-1, rules.protection(now, wearer()));
+        run(ShieldRules.DROP_TICKS);
+        assertEquals(100, rules.protection(now, wearer()));
+        drain(100);
+        assertEquals(-1, rules.protection(now, wearer()), "waiting");
+        press();
+        press();
+        shield = false;
+        assertEquals(-1, rules.protection(now, wearer()), "removed just now");
+    }
+
+    @Test
+    void aDropNeitherDrainsNorDelaysRecharge() {
+        press();
+        drain(50);
+        run(10);
+        rules.shot(now, wearer(), "test");
+        run(30);
+        assertEquals(60, cell.charge);
+    }
+
+    @Test
     void spectatorIsOff() {
         press();
         spectator = true;

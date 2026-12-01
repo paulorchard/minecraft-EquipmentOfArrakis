@@ -1,0 +1,12 @@
+{
+  "sources": [
+    {
+      "type": "minecraft:paletted_permutations",
+      "textures": ["minecraft:item/amethyst_shard"],
+      "palette_key": "islandcraft_equipmentofarrakis:palette/amethyst_key",
+      "permutations": {
+        "arrakis_shield": "islandcraft_equipmentofarrakis:palette/shield_yellow"
+      }
+    }
+  ]
+}

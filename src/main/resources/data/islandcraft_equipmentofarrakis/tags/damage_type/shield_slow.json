@@ -1,0 +1,6 @@
+{
+  "values": [
+    { "id": "islandcraft_weaponsofarrakis:arrakis_slow_stab", "required": false },
+    { "id": "#islandcraft_weaponsofarrakis:slow_attack", "required": false }
+  ]
+}

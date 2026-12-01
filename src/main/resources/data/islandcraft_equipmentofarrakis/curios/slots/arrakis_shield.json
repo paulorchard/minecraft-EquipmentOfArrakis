@@ -1,6 +1,6 @@
 {
   "order": 200,
   "size": 1,
-  "icon": "minecraft:item/heart_of_the_sea",
+  "icon": "islandcraft_equipmentofarrakis:slot/empty_shield",
   "validators": ["islandcraft_equipmentofarrakis:own_tag"]
 }

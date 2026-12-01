@@ -17,6 +17,7 @@ final class ShieldSounds {
     private static final Sound ON = new Sound(SoundEvents.BEACON_ACTIVATE, 0.6F, 1.7F);
     private static final Sound OFF = new Sound(SoundEvents.BEACON_DEACTIVATE, 0.6F, 1.7F);
     private static final Sound SHATTER = new Sound(SoundEvents.SHIELD_BREAK.value(), 1.0F, 0.9F);
+    private static final Sound HIT = new Sound(SoundEvents.AMETHYST_CLUSTER_BREAK, 1.0F, 1.5F);
 
     private ShieldSounds() {}
 
@@ -26,6 +27,10 @@ final class ShieldSounds {
 
     static void off(ServerPlayer player) {
         OFF.play(player);
+    }
+
+    static void hit(ServerPlayer player) {
+        HIT.play(player);
     }
 
     static void shatter(ServerPlayer player) {

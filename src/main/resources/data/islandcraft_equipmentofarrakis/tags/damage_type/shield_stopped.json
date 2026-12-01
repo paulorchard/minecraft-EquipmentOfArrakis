@@ -1,0 +1,14 @@
+{
+  "values": [
+    "minecraft:mob_attack",
+    "minecraft:mob_attack_no_aggro",
+    "minecraft:player_attack",
+    "minecraft:sting",
+    "minecraft:spear",
+    "minecraft:mace_smash",
+    "#minecraft:is_projectile",
+    "minecraft:spit",
+    "#minecraft:is_explosion",
+    { "id": "#islandcraft_weaponsofarrakis:melee", "required": false }
+  ]
+}

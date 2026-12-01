@@ -54,12 +54,14 @@ public final class ShieldServer {
             ItemStack battery = worn(player, EquipmentItems.BATTERY_SLOT);
             String charge = battery.getItem() instanceof ShieldBatteryItem item
                     ? Integer.toString(item.charge(battery)) : "-";
-            EquipmentOfArrakis.LOGGER.info("ShieldFX server {}: {} -> {} ({}){}, charge {}",
+            // A hit that leaves the shield up has its own line, from ShieldDamage.
+            if (signal != ShieldSignal.HIT || !reason.startsWith("hit ")) EquipmentOfArrakis.LOGGER.info("ShieldFX server {}: {} -> {} ({}){}, charge {}",
                     player.getPlainTextName(), name(from), name(to), reason,
                     signal == null ? "" : " [" + name(signal) + "]", charge);
             if (signal == null) return;
             send(player, new ShieldSignalPayload(player.getUUID(), signal, ticks));
             if (signal == ShieldSignal.BREAK) ShieldSounds.shatter(player);
+            else if (signal == ShieldSignal.HIT) ShieldSounds.hit(player);
             else if (signal == ShieldSignal.UP && from != ShieldRules.Mode.UP) ShieldSounds.on(player);
             // Only a switch by hand or command is heard: death, removal and the rest are quiet.
             else if (signal == ShieldSignal.OFF && bySwitch(reason) && player.isAlive()) ShieldSounds.off(player);

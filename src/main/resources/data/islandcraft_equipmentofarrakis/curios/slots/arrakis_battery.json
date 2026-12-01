@@ -1,6 +1,6 @@
 {
   "order": 201,
   "size": 1,
-  "icon": "minecraft:item/echo_shard",
+  "icon": "islandcraft_equipmentofarrakis:slot/empty_battery",
   "validators": ["islandcraft_equipmentofarrakis:own_tag"]
 }
