@@ -5,6 +5,7 @@ import com.paulorchard.islandcraft.equipmentofarrakis.client.OtherMods;
 import com.paulorchard.islandcraft.equipmentofarrakis.client.ShieldControls;
 import com.paulorchard.islandcraft.equipmentofarrakis.core.ShieldState;
 import com.paulorchard.islandcraft.equipmentofarrakis.core.ShimmerLook;
+import com.paulorchard.islandcraft.equipmentofarrakis.core.Strength;
 import com.paulorchard.islandcraft.equipmentofarrakis.core.Sweep;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.util.ARGB;
@@ -50,7 +51,8 @@ public final class ShieldShimmer {
         if (state == null || !ShimmerTypes.safe()) return null;
         long now = Util.getMillis();
         ShimmerLook look = ShimmerLook.of(state.phase(now), state.elapsed(now), state.progress(now),
-                ClientConfig.shimmer(OtherMods.irisShaderPack()));
+                ClientConfig.shimmer(OtherMods.irisShaderPack()))
+                .scaled(Strength.factor(ClientConfig.effectStrength()));
         if (!look.visible()) return null;
         int wash = ARGB.srgbLerp(look.paleness(), ARGB.opaque(ClientConfig.colour()),
                 ARGB.opaque(ClientConfig.flashColour()));

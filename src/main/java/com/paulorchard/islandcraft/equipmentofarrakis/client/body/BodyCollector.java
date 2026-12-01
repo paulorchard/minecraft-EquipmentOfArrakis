@@ -28,12 +28,12 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.joml.Quaternionf;
 import org.jspecify.annotations.Nullable;
 
-import java.util.Collections;
-import java.util.IdentityHashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -49,29 +49,45 @@ final class BodyCollector implements SubmitNodeCollector {
     private final ShieldShimmer.Frame frame;
     /** The body model of an invisible player, which gets nothing though it may be drawn as a ghost. */
     private final @Nullable Model<?> hidden;
+    /** Set for an invisible player's arms drawn by another mod: a bare arm is a model part, and gets nothing. */
+    private final boolean noParts;
     private final String route;
-    /** A model is submitted again for trims, dyes and glint; one shimmer is enough. */
-    private final Set<Object> seen;
+    /** A model is submitted again, in the same place, for trims, dyes and glint; one shimmer is enough. */
+    private final Set<Drawn> seen;
+
+    /** One model or part in one place. */
+    private record Drawn(Object what, Matrix4f pose) {
+        @Override
+        public boolean equals(Object other) {
+            return other instanceof Drawn drawn && drawn.what == what && drawn.pose.equals(pose);
+        }
+
+        @Override
+        public int hashCode() {
+            return System.identityHashCode(what);
+        }
+    }
 
     BodyCollector(SubmitNodeCollector out, Matrix4fc toBody, ShieldShimmer.Frame frame, @Nullable Model<?> hidden,
-            String route) {
-        this(out, out, toBody, frame, hidden, route, Collections.newSetFromMap(new IdentityHashMap<>()));
+            boolean noParts, String route) {
+        this(out, out, toBody, frame, hidden, noParts, route, new HashSet<>());
     }
 
     private BodyCollector(OrderedSubmitNodeCollector out, SubmitNodeCollector root, Matrix4fc toBody,
-            ShieldShimmer.Frame frame, @Nullable Model<?> hidden, String route, Set<Object> seen) {
+            ShieldShimmer.Frame frame, @Nullable Model<?> hidden, boolean noParts, String route, Set<Drawn> seen) {
         this.out = out;
         this.root = root;
         this.toBody = toBody;
         this.frame = frame;
         this.hidden = hidden;
+        this.noParts = noParts;
         this.route = route;
         this.seen = seen;
     }
 
     @Override
     public OrderedSubmitNodeCollector order(int order) {
-        return new BodyCollector(root.order(order), root, toBody, frame, hidden, route, seen);
+        return new BodyCollector(root.order(order), root, toBody, frame, hidden, noParts, route, seen);
     }
 
     /** Arrows and stingers stuck in the player, a parrot on a shoulder and the riptide swirl are not the body. */
@@ -81,13 +97,17 @@ final class BodyCollector implements SubmitNodeCollector {
                 && !(model instanceof SpinAttackEffectModel);
     }
 
+    private boolean first(Object what, PoseStack poseStack) {
+        return seen.add(new Drawn(what, new Matrix4f(poseStack.last().pose())));
+    }
+
     @Override
     public <S> void submitModel(Model<? super S> model, S state, PoseStack poseStack, RenderType renderType,
             int lightCoords, int overlayCoords, int tintedColor, @Nullable TextureAtlasSprite sprite, int outlineColor,
             ModelFeatureRenderer.@Nullable CrumblingOverlay crumblingOverlay) {
         out.submitModel(model, state, poseStack, renderType, lightCoords, overlayCoords, tintedColor, sprite,
                 outlineColor, crumblingOverlay);
-        if (!shimmers(model) || !seen.add(model)) return;
+        if (!shimmers(model) || !first(model, poseStack)) return;
         ShimmerDraw.model(out, poseStack, toBody,
                 ShieldShimmer.passes(frame, ShieldShimmer.bodyStripe(), ShimmerTypes.over(renderType)), model, state);
         BodyShimmer.log(route, model.getClass().getSimpleName());
@@ -99,7 +119,7 @@ final class BodyCollector implements SubmitNodeCollector {
             ModelFeatureRenderer.@Nullable CrumblingOverlay crumblingOverlay, int outlineColor) {
         out.submitModelPart(modelPart, poseStack, renderType, lightCoords, overlayCoords, sprite, sheeted, hasFoil,
                 tintedColor, crumblingOverlay, outlineColor);
-        if (HeldItemGuard.submitting() || !seen.add(modelPart)) return;
+        if (noParts || HeldItemGuard.submitting() || !first(modelPart, poseStack)) return;
         ShimmerDraw.part(out, poseStack, toBody,
                 ShieldShimmer.passes(frame, ShieldShimmer.bodyStripe(), ShimmerTypes.over(renderType)), modelPart);
         BodyShimmer.log(route, "model-part");

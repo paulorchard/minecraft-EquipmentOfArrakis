@@ -1,6 +1,7 @@
 package com.paulorchard.islandcraft.equipmentofarrakis.client;
 
 import com.paulorchard.islandcraft.equipmentofarrakis.core.ShimmerLook;
+import com.paulorchard.islandcraft.equipmentofarrakis.core.Strength;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
@@ -10,6 +11,8 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 public final class ClientConfig {
     public static final ModConfigSpec SPEC;
 
+    private static final ModConfigSpec.IntValue EFFECT_STRENGTH;
+    private static final ModConfigSpec.BooleanValue FIRST_PERSON_ARMOUR;
     private static final ModConfigSpec.ConfigValue<String> COLOUR;
     private static final ModConfigSpec.ConfigValue<String> FLASH_COLOUR;
     private static final ModConfigSpec.IntValue THICKNESS;
@@ -38,6 +41,9 @@ public final class ClientConfig {
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
+        EFFECT_STRENGTH = builder.comment("Strength of the shimmer on items and body, in percent. 100 is the intended look.",
+                        "The hotbar glow is not changed by this.")
+                .defineInRange("effectStrength", Strength.DEFAULT, Strength.MIN, Strength.MAX);
         builder.push("glow");
         COLOUR = builder.comment("Base colour, #rrggbb.").define("colour", "#ffb02e", ClientConfig::isColour);
         FLASH_COLOUR = builder.comment("Colour of the hit and break flashes.")
@@ -63,11 +69,11 @@ public final class ClientConfig {
         builder.comment("Strength of the shimmer on items and body, and the held item's stripe.",
                 "Colours and breathing pulse are the glow's.").push("item");
         WASH_OPACITY = builder.comment("Even colour over the whole item.")
-                .defineInRange("washOpacity", 0.3, 0.0, 1.0);
+                .defineInRange("washOpacity", 0.22, 0.0, 1.0);
         STRIPE_OPACITY = builder.comment("The stripe that sweeps along the item.")
-                .defineInRange("stripeOpacity", 0.85, 0.0, 1.0);
+                .defineInRange("stripeOpacity", 0.6, 0.0, 1.0);
         FLASH_OPACITY = builder.comment("Even colour at the height of a hit or break flash.")
-                .defineInRange("flashOpacity", 0.7, 0.0, 1.0);
+                .defineInRange("flashOpacity", 0.55, 0.0, 1.0);
         SWEEP_SECONDS = builder.comment("Time for one stripe to reach where the one ahead of it was.")
                 .defineInRange("sweepSeconds", 1.6, 0.2, 20.0);
         STRIPE_SPACING = builder.comment("Distance between stripes, in item widths.")
@@ -84,11 +90,17 @@ public final class ClientConfig {
                 .defineInRange("stripeSpacing", 1.2, 0.3, 8.0);
         PUNCHY_STRIPE = builder.comment("Draw the moving stripe on Punchy's arms. Off leaves the breathing wash.")
                 .define("punchyStripe", true);
+        FIRST_PERSON_ARMOUR = builder.comment("Experiment: shimmer armour drawn on your first-person arms through vanilla's",
+                        "equipment renderer, as another mod's arms may be.")
+                .define("firstPersonArmour", true);
         builder.pop();
         builder.comment("Used instead of the item strengths while an Iris shader pack is in use.").push("shaderPack");
-        SHADER_WASH_OPACITY = builder.defineInRange("washOpacity", 0.55, 0.0, 1.0);
-        SHADER_STRIPE_OPACITY = builder.defineInRange("stripeOpacity", 0.85, 0.0, 1.0);
-        SHADER_FLASH_OPACITY = builder.defineInRange("flashOpacity", 0.9, 0.0, 1.0);
+        SHADER_WASH_OPACITY = builder.comment("Even colour over the whole item or body.")
+                .defineInRange("washOpacity", 0.28, 0.0, 1.0);
+        SHADER_STRIPE_OPACITY = builder.comment("The sweeping stripe.")
+                .defineInRange("stripeOpacity", 0.43, 0.0, 1.0);
+        SHADER_FLASH_OPACITY = builder.comment("Even colour at the height of a hit or break flash.")
+                .defineInRange("flashOpacity", 0.5, 0.0, 1.0);
         builder.pop();
         SPEC = builder.build();
     }
@@ -107,6 +119,8 @@ public final class ClientConfig {
         return Math.round(seconds.get() * 1000);
     }
 
+    public static int effectStrength() { return EFFECT_STRENGTH.get(); }
+    public static boolean firstPersonArmour() { return FIRST_PERSON_ARMOUR.get(); }
     public static int colour() { return rgb(COLOUR); }
     public static int flashColour() { return rgb(FLASH_COLOUR); }
     public static int thickness() { return THICKNESS.get(); }

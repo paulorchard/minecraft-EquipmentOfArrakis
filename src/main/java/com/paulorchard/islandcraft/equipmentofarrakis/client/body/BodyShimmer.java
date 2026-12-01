@@ -67,6 +67,7 @@ public final class BodyShimmer {
     public static void setEnabled(boolean on) {
         enabled = on;
         logged.clear();
+        FirstPersonArmour.logAgain();
         EquipmentOfArrakis.LOGGER.info("ShieldFX body {}", on ? "on" : "off");
     }
 
@@ -92,7 +93,28 @@ public final class BodyShimmer {
         String route = OtherMods.palFirstPersonPass(state) ? "pal-first-person" : "player-model";
         // Heights are measured from the entity's own position, in blocks, whatever the limbs do.
         Matrix4f toBody = new Matrix4f(poseStack.last().pose()).invert();
-        return new BodyCollector(out, toBody, frame, state.isInvisible ? body : null, route);
+        return new BodyCollector(out, toBody, frame, state.isInvisible ? body : null, false, route);
+    }
+
+    /**
+     * For the local player's arms drawn by someone else: a collector that adds the shimmer to what is drawn through
+     * it, or {@code out} itself when there is nothing to add. The stripe travels along +y of the space the given
+     * poses are in.
+     */
+    public static SubmitNodeCollector wrapArms(SubmitNodeCollector out, String route) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (!enabled || out instanceof BodyCollector || ShieldShimmer.inGui() || OtherMods.irisShadowPass()
+                || player == null || player.isSpectator()) {
+            return out;
+        }
+        ShieldShimmer.Frame frame = ShieldShimmer.frame(player.getUUID());
+        if (frame == null) return out;
+        return new BodyCollector(out, new Matrix4f(), frame, null, player.isInvisible(), route);
+    }
+
+    /** Whether this collector already adds the shimmer. */
+    static boolean shimmering(SubmitNodeCollector out) {
+        return out instanceof BodyCollector;
     }
 
     /** Vanilla draws a bare arm for an empty main hand and for maps. */

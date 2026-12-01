@@ -3,6 +3,9 @@
   "package": "com.paulorchard.islandcraft.equipmentofarrakis.mixin",
   "compatibilityLevel": "JAVA_25",
   "client": [
+    "EquipmentLayerRendererMixin",
+    "GameRendererMixin",
+    "ItemInHandRendererMixin",
     "LivingEntityRendererMixin"
   ],
   "injectors": {

@@ -9,12 +9,16 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
+import net.neoforged.neoforge.client.gui.ConfigurationScreen;
+import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.common.NeoForge;
 
 @Mod(value = EquipmentOfArrakis.MOD_ID, dist = Dist.CLIENT)
 public final class EquipmentClient {
     public EquipmentClient(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC);
+        // NeoForge's own screen, behind the config button in the mod list.
+        container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
         ShieldHud.register(modBus);
         ShieldControls.register(modBus, NeoForge.EVENT_BUS);
         ShieldShimmer.register(modBus, NeoForge.EVENT_BUS);

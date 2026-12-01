@@ -26,6 +26,11 @@ public record ShimmerLook(float wash, float band, float paleness) {
         return wash > 0 || band > 0;
     }
 
+    /** This look with the player's strength setting applied to wash and stripe; both stay within 0 to 1. */
+    public ShimmerLook scaled(float factor) {
+        return new ShimmerLook(Strength.clamp(wash * factor), Strength.clamp(band * factor), paleness);
+    }
+
     /** The look for a shield phase; {@code elapsed} and {@code progress} are {@link ShieldState}'s. */
     public static ShimmerLook of(ShieldState.Phase phase, long elapsed, float progress, Settings settings) {
         return switch (phase) {
