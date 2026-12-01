@@ -2,12 +2,13 @@ package com.paulorchard.islandcraft.equipmentofarrakis.client.shimmer;
 
 import com.paulorchard.islandcraft.equipmentofarrakis.client.ClientConfig;
 import com.paulorchard.islandcraft.equipmentofarrakis.client.OtherMods;
-import com.paulorchard.islandcraft.equipmentofarrakis.client.ShieldControls;
+import com.paulorchard.islandcraft.equipmentofarrakis.client.ShieldViews;
 import com.paulorchard.islandcraft.equipmentofarrakis.client.worm.WormAttack;
 import com.paulorchard.islandcraft.equipmentofarrakis.core.ShieldState;
 import com.paulorchard.islandcraft.equipmentofarrakis.core.ShimmerLook;
 import com.paulorchard.islandcraft.equipmentofarrakis.core.Strength;
 import com.paulorchard.islandcraft.equipmentofarrakis.core.Sweep;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Util;
@@ -48,9 +49,9 @@ public final class ShieldShimmer {
 
     /** Null when this player shows nothing now: no shield, off, dropped, or unsafe to draw. */
     public static @Nullable Frame frame(UUID player) {
-        ShieldState state = ShieldControls.stateOf(player);
-        // Only the local player has a shield, and in the death camera's view nothing of theirs is drawn.
-        if (state == null || !ShimmerTypes.safe() || WormAttack.deathView()) return null;
+        ShieldState state = ShieldViews.stateOf(player);
+        // In the death camera's view nothing of your own is drawn.
+        if (state == null || !ShimmerTypes.safe() || WormAttack.deathView() && local(player)) return null;
         long now = Util.getMillis();
         ShimmerLook look = ShimmerLook.of(state.phase(now), state.elapsed(now), state.progress(now),
                 ClientConfig.shimmer(OtherMods.irisShaderPack()))
@@ -60,6 +61,11 @@ public final class ShieldShimmer {
                 ARGB.opaque(ClientConfig.flashColour()));
         return new Frame(look, ARGB.color(Math.round(255 * look.wash()), wash),
                 ARGB.color(Math.round(255 * look.band()), ClientConfig.flashColour()));
+    }
+
+    private static boolean local(UUID player) {
+        var local = Minecraft.getInstance().player;
+        return local != null && local.getUUID().equals(player);
     }
 
     /** The even wash and the stripe, in that order. */

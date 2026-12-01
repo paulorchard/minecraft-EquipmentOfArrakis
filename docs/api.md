@@ -2,6 +2,9 @@
 
 Since 0.4.0. Client only: do not touch it from code that runs on a dedicated server.
 
+Since 0.6.0 the mod itself is needed on server and client and requires Curios. Whether a shield is up is decided by the
+server; this API only draws what the server has said.
+
 ## `ShieldShimmerApi.wrap`
 
 ```java
@@ -24,8 +27,8 @@ into the returned collector instead of `collector`.
 
 Hand it nothing but the arms and what is on them. Anything else drawn as a model through it shimmers too.
 
-**When it does nothing** (it returns `collector` itself): no shield up, including dropped and broken; body shimmer off
-(`/arrakis-shieldfx body off`); spectator; a screen or the HUD being drawn; an Iris shadow pass.
+**When it does nothing** (it returns `collector` itself): no shield up, including dropped and broken; spectator; a
+screen or the HUD being drawn; an Iris shadow pass; the local player in a sandworm's death view.
 
 **Invisible player:** model parts (and a `PlayerModel`) get nothing; other models, such as armour, still shimmer.
 Whether to draw a bare arm at all stays your decision.
@@ -53,7 +56,8 @@ dependencies {
 }
 ```
 
-`compileOnly` means it is not packaged and not required. To run it in your dev client, put the same jar in `run/mods`.
+`compileOnly` means it is not packaged and not required. To run it in your dev client, put the same jar in `run/mods`,
+and from 0.6.0 a Curios jar beside it.
 
 **Declare** it, so that an older Equipment without the API is refused with a clear message
 (`src/main/templates/META-INF/neoforge.mods.toml`):

@@ -1,17 +1,27 @@
 package com.paulorchard.islandcraft.equipmentofarrakis;
 
+import com.paulorchard.islandcraft.equipmentofarrakis.item.EquipmentItems;
+import com.paulorchard.islandcraft.equipmentofarrakis.network.ShieldNetwork;
+import com.paulorchard.islandcraft.equipmentofarrakis.server.ShieldCommands;
+import com.paulorchard.islandcraft.equipmentofarrakis.server.ShieldServer;
 import net.minecraft.resources.Identifier;
+import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.common.NeoForge;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** Common entry point. Everything so far is client side; a dedicated server only loads this. */
+/** Common entry point: the items, the network and the server side of the shield. */
 @Mod(EquipmentOfArrakis.MOD_ID)
 public final class EquipmentOfArrakis {
     public static final String MOD_ID = "islandcraft_equipmentofarrakis";
     public static final Logger LOGGER = LoggerFactory.getLogger("ArrakisEquipment");
 
-    public EquipmentOfArrakis() {
+    public EquipmentOfArrakis(IEventBus modBus) {
+        EquipmentItems.register(modBus);
+        modBus.addListener(ShieldNetwork::register);
+        ShieldServer.register(NeoForge.EVENT_BUS);
+        ShieldCommands.register(NeoForge.EVENT_BUS);
         LOGGER.info("Equipment of Arrakis loaded");
     }
 

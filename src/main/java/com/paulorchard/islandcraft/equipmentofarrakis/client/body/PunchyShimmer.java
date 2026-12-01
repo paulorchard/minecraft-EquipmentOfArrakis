@@ -84,7 +84,7 @@ final class PunchyShimmer {
     /** The shimmer for the local player's arms now, or null. Punchy's first-person arms are always theirs. */
     private static ShieldShimmer.@Nullable Frame frame() {
         LocalPlayer player = Minecraft.getInstance().player;
-        if (!BodyShimmer.enabled() || player == null || player.isSpectator()) return null;
+        if (player == null || player.isSpectator()) return null;
         return ShieldShimmer.frame(player.getUUID());
     }
 

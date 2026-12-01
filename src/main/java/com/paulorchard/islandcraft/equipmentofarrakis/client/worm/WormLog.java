@@ -1,7 +1,7 @@
 package com.paulorchard.islandcraft.equipmentofarrakis.client.worm;
 
 import com.paulorchard.islandcraft.equipmentofarrakis.EquipmentOfArrakis;
-import com.paulorchard.islandcraft.equipmentofarrakis.core.ShieldState;
+import com.paulorchard.islandcraft.equipmentofarrakis.core.WormRules;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -13,6 +13,7 @@ import java.util.Set;
 final class WormLog {
     private long start = -1;
     private boolean frozen;
+    private boolean zero;
     private boolean invisible;
     private boolean deathView;
     private boolean dead;
@@ -24,6 +25,7 @@ final class WormLog {
     void reset() {
         start = -1;
         frozen = false;
+        zero = false;
         invisible = false;
         deathView = false;
         dead = false;
@@ -31,8 +33,8 @@ final class WormLog {
         hidden.clear();
     }
 
-    void tick(long time, double freezeAmount, ShieldState.Hold hold, boolean nowInvisible, boolean nowDeathView,
-            boolean nowDead, boolean hideBody) {
+    void tick(long time, double freezeAmount, boolean nowInvisible, boolean nowDeathView, boolean nowDead,
+            boolean hideBody) {
         now = time;
         boolean nowFrozen = freezeAmount != 0;
         if (start < 0) {
@@ -47,17 +49,9 @@ final class WormLog {
             line(nowFrozen ? "freeze modifier seen, amount " + freezeAmount : "freeze modifier gone");
             frozen = nowFrozen;
         }
-        switch (hold) {
-            case BROKE -> {
-                line("slowed to zero");
-                line("shield broken");
-            }
-            case NOTHING_TO_BREAK -> {
-                line("slowed to zero");
-                line("shield was off, nothing to break");
-            }
-            case RELEASED -> line("no longer held at zero");
-            case UNCHANGED -> {}
+        if (WormRules.slowedToZero(freezeAmount) != zero) {
+            zero = !zero;
+            line(zero ? "slowed to zero" : "no longer held at zero");
         }
         if (nowInvisible != invisible) {
             line("invisible=" + nowInvisible);

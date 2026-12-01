@@ -13,6 +13,7 @@ public final class ClientConfig {
 
     private static final ModConfigSpec.IntValue EFFECT_STRENGTH;
     private static final ModConfigSpec.BooleanValue HIDE_BODY;
+    private static final ModConfigSpec.BooleanValue SHOW_POWER_NUMBER;
     private static final ModConfigSpec.ConfigValue<String> COLOUR;
     private static final ModConfigSpec.ConfigValue<String> FLASH_COLOUR;
     private static final ModConfigSpec.IntValue THICKNESS;
@@ -20,7 +21,6 @@ public final class ClientConfig {
     private static final ModConfigSpec.DoubleValue BREATHE_DEPTH;
     private static final ModConfigSpec.DoubleValue BREATHE_SECONDS;
     private static final ModConfigSpec.DoubleValue HIT_SECONDS;
-    private static final ModConfigSpec.DoubleValue DROP_SECONDS;
     private static final ModConfigSpec.DoubleValue BREAK_SECONDS;
     private static final ModConfigSpec.DoubleValue BREAK_FLASH_SECONDS;
 
@@ -44,6 +44,8 @@ public final class ClientConfig {
         EFFECT_STRENGTH = builder.comment("Strength of the shimmer on items and body, in percent. 100 is the intended look.",
                         "The hotbar glow is not changed by this.")
                 .defineInRange("effectStrength", Strength.DEFAULT, Strength.MIN, Strength.MAX);
+        SHOW_POWER_NUMBER = builder.comment("The worn battery's charge as a number above the XP level.")
+                .define("showPowerNumber", true);
         builder.push("glow");
         COLOUR = builder.comment("Base colour, #rrggbb.").define("colour", "#ffb02e", ClientConfig::isColour);
         FLASH_COLOUR = builder.comment("Colour of the hit and break flashes.")
@@ -59,8 +61,6 @@ public final class ClientConfig {
         builder.pop();
         builder.push("timing");
         HIT_SECONDS = builder.comment("Length of the hit pulse.").defineInRange("hitSeconds", 0.15, 0.05, 2.0);
-        DROP_SECONDS = builder.comment("How long the glow stays out after the last shot.")
-                .defineInRange("dropSeconds", 1.0, 0.1, 10.0);
         BREAK_SECONDS = builder.comment("Length of the whole break, flash included.")
                 .defineInRange("breakSeconds", 0.6, 0.1, 5.0);
         BREAK_FLASH_SECONDS = builder.comment("The part of breakSeconds before the glow splits.")
@@ -123,6 +123,7 @@ public final class ClientConfig {
 
     public static int effectStrength() { return EFFECT_STRENGTH.get(); }
     public static boolean hideBody() { return HIDE_BODY.get(); }
+    public static boolean showPowerNumber() { return SHOW_POWER_NUMBER.get(); }
     public static int colour() { return rgb(COLOUR); }
     public static int flashColour() { return rgb(FLASH_COLOUR); }
     public static int thickness() { return THICKNESS.get(); }
@@ -130,7 +131,6 @@ public final class ClientConfig {
     public static float breatheDepth() { return BREATHE_DEPTH.get().floatValue(); }
     public static float breatheSeconds() { return BREATHE_SECONDS.get().floatValue(); }
     public static long hitMillis() { return millis(HIT_SECONDS); }
-    public static long dropMillis() { return millis(DROP_SECONDS); }
     public static long breakMillis() { return millis(BREAK_SECONDS); }
     public static long breakFlashMillis() { return millis(BREAK_FLASH_SECONDS); }
     public static long bodySweepMillis() { return millis(BODY_SWEEP_SECONDS); }

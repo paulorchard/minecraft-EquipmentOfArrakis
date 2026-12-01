@@ -21,7 +21,9 @@ public final class EquipmentClient {
         // NeoForge's own screen, behind the config button in the mod list.
         container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
         ShieldHud.register(modBus);
-        ShieldControls.register(modBus, NeoForge.EVENT_BUS);
+        ShieldViews.register(modBus, NeoForge.EVENT_BUS);
+        ShieldKey.register(modBus, NeoForge.EVENT_BUS);
+        PowerNumber.register(modBus);
         ShieldShimmer.register(modBus, NeoForge.EVENT_BUS);
         ItemShimmer.register(modBus);
         BodyShimmer.register(modBus, NeoForge.EVENT_BUS);

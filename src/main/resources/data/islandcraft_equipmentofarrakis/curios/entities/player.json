@@ -1,0 +1,4 @@
+{
+  "entities": ["minecraft:player"],
+  "slots": ["arrakis_shield", "arrakis_battery"]
+}

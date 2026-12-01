@@ -60,7 +60,14 @@ tasks.matching { it.name == 'runServer' }.configureEach {
     standardInput = System.in
 }
 
+repositories {
+    maven { url = "https://maven.theillusivec4.top/" }
+}
+
 dependencies {
+    // Curios holds the shield and battery slots. Required at run time.
+    implementation "top.theillusivec4.curios:curios-neoforge:${curios_version}"
+
     // The tests cover the plain-Java core only.
     testImplementation platform('org.junit:junit-bom:5.11.4')
     testImplementation 'org.junit.jupiter:junit-jupiter'

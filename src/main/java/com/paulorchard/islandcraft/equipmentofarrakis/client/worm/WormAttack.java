@@ -1,9 +1,8 @@
 package com.paulorchard.islandcraft.equipmentofarrakis.client.worm;
 
 import com.paulorchard.islandcraft.equipmentofarrakis.EquipmentOfArrakis;
+import com.paulorchard.islandcraft.equipmentofarrakis.WormFreeze;
 import com.paulorchard.islandcraft.equipmentofarrakis.client.ClientConfig;
-import com.paulorchard.islandcraft.equipmentofarrakis.client.ShieldControls;
-import com.paulorchard.islandcraft.equipmentofarrakis.core.ShieldState;
 import com.paulorchard.islandcraft.equipmentofarrakis.core.WormRules;
 import com.paulorchard.islandcraft.equipmentofarrakis.core.WormSignals;
 import net.minecraft.client.Minecraft;
@@ -16,9 +15,6 @@ import net.minecraft.util.Util;
 import net.minecraft.util.context.ContextKey;
 import net.minecraft.world.entity.Avatar;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.ai.attributes.AttributeInstance;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.EventPriority;
@@ -33,14 +29,13 @@ import net.neoforged.neoforge.client.renderstate.AvatarRenderStateModifier;
 import net.neoforged.neoforge.client.renderstate.RegisterRenderStateModifiersEvent;
 
 /**
- * What a sandworm attack does on this client: the shield shatters when the player is slowed to zero, and the HUD and
- * the player's gear vanish while the view is the death camera's. Read from the signals in {@link WormSignals}; without
+ * What a sandworm attack looks like on this client: the HUD and the player's gear vanish while the view is the death
+ * camera's. Read from the signals in {@link WormSignals}; without
  * Worms of Arrakis nothing sends them.
  *
  * <p>What is hidden is decided from the state of the game each time it is asked. The fields here are for the log only.
  */
 public final class WormAttack {
-    private static final Identifier FREEZE = Identifier.parse(WormSignals.FREEZE_MODIFIER);
     private static final Identifier DEATH_CAMERA = Identifier.parse(WormSignals.DEATH_CAMERA);
     /** Set on the render state of a player whose gear, or all of whom, is not to be drawn. */
     private static final ContextKey<WormRules.Draw> DRAW = new ContextKey<>(EquipmentOfArrakis.id("worm_draw"));
@@ -58,7 +53,6 @@ public final class WormAttack {
                     }
                 }));
         gameBus.addListener((ClientTickEvent.Post event) -> tick());
-        gameBus.addListener((ClientPlayerNetworkEvent.Clone event) -> respawned(event.getOldPlayer()));
         gameBus.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> log.reset());
         gameBus.addListener(EventPriority.HIGHEST, WormAttack::hudLayer);
         gameBus.addListener(EventPriority.HIGHEST, (RenderHandEvent event) -> {
@@ -76,36 +70,12 @@ public final class WormAttack {
         return camera != null && DEATH_CAMERA.equals(BuiltInRegistries.ENTITY_TYPE.getKey(camera.getType()));
     }
 
-    /** The freeze modifier's amount on this player as this client knows it, 0 when there is none. */
-    private static double freezeAmount(Player player) {
-        AttributeInstance speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
-        AttributeModifier freeze = speed == null ? null : speed.getModifier(FREEZE);
-        return freeze == null ? 0 : freeze.amount();
-    }
-
+    /** For the log only: what this client sees of an attack. The server breaks the shield. */
     private static void tick() {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null) return;
-        long now = Util.getMillis();
-        ShieldState shield = ShieldControls.STATE;
-        boolean dead = player.isDeadOrDying();
-        if (dead) turnOff("death");
-
-        double amount = freezeAmount(player);
-        ShieldState.Hold hold = shield.hold(!dead && WormRules.slowedToZero(amount), now, ClientConfig.breakMillis());
-        log.tick(now, amount, hold, player.isInvisible(), deathView(), dead, ClientConfig.hideBody());
-    }
-
-    /** The tick may not see a death that is followed at once by the respawn. */
-    private static void respawned(LocalPlayer old) {
-        if (old.isDeadOrDying()) turnOff("respawn after death");
-    }
-
-    private static void turnOff(String why) {
-        long now = Util.getMillis();
-        if (ShieldControls.STATE.phase(now) == ShieldState.Phase.OFF) return;
-        ShieldControls.STATE.off(now);
-        EquipmentOfArrakis.LOGGER.info("ShieldFX shield off: {}", why);
+        log.tick(Util.getMillis(), WormFreeze.amount(player), player.isInvisible(), deathView(),
+                player.isDeadOrDying(), ClientConfig.hideBody());
     }
 
     private static void hudLayer(RenderGuiLayerEvent.Pre event) {
@@ -120,7 +90,8 @@ public final class WormAttack {
         WormRules.Draw draw = WormRules.Draw.NORMAL;
         if (avatar instanceof Player player) {
             boolean local = player == Minecraft.getInstance().player;
-            boolean hides = WormRules.hidesGear(local, local && deathView(), player.isInvisible(), freezeAmount(player));
+            boolean hides = WormRules.hidesGear(local, local && deathView(), player.isInvisible(),
+                    WormFreeze.amount(player));
             draw = WormRules.draw(hides, state.isInvisibleToPlayer, local && ClientConfig.hideBody());
             if (hides) log.hid(local ? "own gear" : "another player's gear");
         }

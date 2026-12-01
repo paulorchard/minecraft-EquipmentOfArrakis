@@ -17,7 +17,7 @@ class ShimmerLookTest {
     @Test
     void breathesWithTheGlowWhileUp() {
         ShieldState shield = new ShieldState();
-        shield.on(0);
+        shield.apply(ShieldSignal.UP, 0, 0, 0, 0);
         assertEquals(0.2F, look(shield, 0).wash(), 0.001F);
         assertEquals(0.8F * 0.6F, look(shield, 1500).band(), 0.001F);
         assertEquals(0.8F, look(shield, 3000).band(), 0.001F);
@@ -26,8 +26,8 @@ class ShimmerLookTest {
     @Test
     void hitIsPaleAndStrongThenSettles() {
         ShieldState shield = new ShieldState();
-        shield.on(0);
-        shield.hit(1000, 150);
+        shield.apply(ShieldSignal.UP, 0, 0, 0, 0);
+        shield.apply(ShieldSignal.HIT, 1000, 0, 150, 0);
         ShimmerLook start = look(shield, 1000);
         assertEquals(0.7F, start.wash(), 0.001F);
         assertEquals(1.0F, start.band(), 0.001F);
@@ -39,8 +39,8 @@ class ShimmerLookTest {
     @Test
     void goneWhileDroppedAndBack() {
         ShieldState shield = new ShieldState();
-        shield.on(0);
-        shield.shot(100, 1000);
+        shield.apply(ShieldSignal.UP, 0, 0, 0, 0);
+        shield.apply(ShieldSignal.DROP, 100, 1000, 0, 0);
         assertFalse(look(shield, 600).visible());
         assertTrue(look(shield, 1100).visible());
     }
@@ -48,8 +48,8 @@ class ShimmerLookTest {
     @Test
     void breakFlashesFadesAndStops() {
         ShieldState shield = new ShieldState();
-        shield.on(0);
-        shield.breakShield(0, 600);
+        shield.apply(ShieldSignal.UP, 0, 0, 0, 0);
+        shield.apply(ShieldSignal.BREAK, 0, 0, 0, 600);
         assertEquals(1.0F, look(shield, 60).band(), 0.001F);
         assertTrue(look(shield, 400).band() < look(shield, 180).band());
         assertFalse(look(shield, 600).visible());

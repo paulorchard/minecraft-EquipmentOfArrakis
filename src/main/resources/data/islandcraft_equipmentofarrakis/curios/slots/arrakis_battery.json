@@ -1,0 +1,6 @@
+{
+  "order": 201,
+  "size": 1,
+  "icon": "minecraft:item/echo_shard",
+  "validators": ["islandcraft_equipmentofarrakis:own_tag"]
+}

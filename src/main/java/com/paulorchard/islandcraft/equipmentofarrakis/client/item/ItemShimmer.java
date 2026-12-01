@@ -2,7 +2,7 @@ package com.paulorchard.islandcraft.equipmentofarrakis.client.item;
 
 import com.paulorchard.islandcraft.equipmentofarrakis.EquipmentOfArrakis;
 import com.paulorchard.islandcraft.equipmentofarrakis.client.OtherMods;
-import com.paulorchard.islandcraft.equipmentofarrakis.client.ShieldControls;
+import com.paulorchard.islandcraft.equipmentofarrakis.client.ShieldViews;
 import com.paulorchard.islandcraft.equipmentofarrakis.client.shimmer.ShieldShimmer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -25,7 +25,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * The held-item shimmer: whether it is switched on, which resolved items it goes on, and one log line for each new
+ * The held-item shimmer: which resolved items it goes on, and one log line for each new
  * combination.
  */
 public final class ItemShimmer {
@@ -34,7 +34,6 @@ public final class ItemShimmer {
             TagKey.create(Registries.ITEM, EquipmentOfArrakis.id("no_shield_shimmer"));
 
     private static final Set<String> logged = new HashSet<>();
-    private static boolean enabled = true;
 
     private ItemShimmer() {}
 
@@ -43,18 +42,8 @@ public final class ItemShimmer {
                 event.getBakingResult().itemStackModels().replaceAll((id, model) -> new ShimmerModel(model)));
     }
 
-    public static boolean enabled() {
-        return enabled;
-    }
-
-    public static void setEnabled(boolean on) {
-        enabled = on;
-        logged.clear();
-        EquipmentOfArrakis.LOGGER.info("ShieldFX item {}", on ? "on" : "off");
-    }
-
     static boolean shimmers(ItemStack item) {
-        return enabled && !item.is(NO_SHIMMER);
+        return !item.is(NO_SHIMMER);
     }
 
     /**
@@ -74,7 +63,7 @@ public final class ItemShimmer {
         } else {
             player = owner.asLivingEntity() instanceof Player holding ? holding : null;
         }
-        if (player == null || player.isSpectator() || ShieldControls.stateOf(player.getUUID()) == null) return null;
+        if (player == null || player.isSpectator() || ShieldViews.stateOf(player.getUUID()) == null) return null;
         return player.getUUID();
     }
 

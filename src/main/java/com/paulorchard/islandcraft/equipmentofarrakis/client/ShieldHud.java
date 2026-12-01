@@ -46,7 +46,8 @@ final class ShieldHud {
             return;
         }
         long now = Util.getMillis();
-        ShieldState state = ShieldControls.STATE;
+        ShieldState state = ShieldViews.stateOf(player.getUUID());
+        if (state == null) return;
         ShieldState.Phase phase = state.phase(now);
         if (phase == ShieldState.Phase.OFF || phase == ShieldState.Phase.DROPPED) return;
 

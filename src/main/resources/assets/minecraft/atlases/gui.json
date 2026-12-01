@@ -1,0 +1,6 @@
+{
+  "sources": [
+    { "type": "minecraft:single", "resource": "minecraft:item/heart_of_the_sea" },
+    { "type": "minecraft:single", "resource": "minecraft:item/echo_shard" }
+  ]
+}

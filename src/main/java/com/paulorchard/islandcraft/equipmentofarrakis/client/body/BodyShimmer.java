@@ -3,7 +3,7 @@ package com.paulorchard.islandcraft.equipmentofarrakis.client.body;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.paulorchard.islandcraft.equipmentofarrakis.EquipmentOfArrakis;
 import com.paulorchard.islandcraft.equipmentofarrakis.client.OtherMods;
-import com.paulorchard.islandcraft.equipmentofarrakis.client.ShieldControls;
+import com.paulorchard.islandcraft.equipmentofarrakis.client.ShieldViews;
 import com.paulorchard.islandcraft.equipmentofarrakis.client.shimmer.ShieldShimmer;
 import com.paulorchard.islandcraft.equipmentofarrakis.client.shimmer.ShimmerDraw;
 import com.paulorchard.islandcraft.equipmentofarrakis.client.shimmer.ShimmerTypes;
@@ -43,7 +43,6 @@ public final class BodyShimmer {
     private static final ContextKey<UUID> SHIELDED = new ContextKey<>(EquipmentOfArrakis.id("shielded"));
 
     private static final Set<String> logged = new HashSet<>();
-    private static boolean enabled = true;
 
     private BodyShimmer() {}
 
@@ -60,20 +59,10 @@ public final class BodyShimmer {
         modBus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(PunchyShimmer::register));
     }
 
-    public static boolean enabled() {
-        return enabled;
-    }
-
-    public static void setEnabled(boolean on) {
-        enabled = on;
-        logged.clear();
-        EquipmentOfArrakis.LOGGER.info("ShieldFX body {}", on ? "on" : "off");
-    }
-
     /** Only real players with a shield: not mannequins, not spectators, and not the picture in a screen. */
     private static void mark(Avatar avatar, AvatarRenderState state) {
         boolean shielded = avatar instanceof Player player && !player.isSpectator() && !ShieldShimmer.inGui()
-                && ShieldControls.stateOf(player.getUUID()) != null;
+                && ShieldViews.stateOf(player.getUUID()) != null;
         state.setRenderData(SHIELDED, shielded ? avatar.getUUID() : null);
     }
 
@@ -86,7 +75,7 @@ public final class BodyShimmer {
     public static SubmitNodeCollector wrap(SubmitNodeCollector out, LivingEntityRenderState state, PoseStack poseStack,
             EntityModel<?> body) {
         UUID player = state.getRenderData(SHIELDED);
-        if (player == null || !enabled || out instanceof BodyCollector || OtherMods.irisShadowPass()) return out;
+        if (player == null || out instanceof BodyCollector || OtherMods.irisShadowPass()) return out;
         ShieldShimmer.Frame frame = ShieldShimmer.frame(player);
         if (frame == null) return out;
         String route = OtherMods.palFirstPersonPass(state) ? "pal-first-person" : "player-model";
@@ -102,7 +91,7 @@ public final class BodyShimmer {
      */
     public static SubmitNodeCollector wrapArms(SubmitNodeCollector out, String route) {
         LocalPlayer player = Minecraft.getInstance().player;
-        if (!enabled || out instanceof BodyCollector || ShieldShimmer.inGui() || OtherMods.irisShadowPass()
+        if (out instanceof BodyCollector || ShieldShimmer.inGui() || OtherMods.irisShadowPass()
                 || player == null || player.isSpectator()) {
             return out;
         }
@@ -113,7 +102,7 @@ public final class BodyShimmer {
 
     /** Vanilla draws a bare arm for an empty main hand and for maps. */
     private static void vanillaArm(RenderArmEvent event) {
-        if (!enabled || !(event.getPlayer() instanceof LocalPlayer player) || player.isSpectator()) return;
+        if (!(event.getPlayer() instanceof LocalPlayer player) || player.isSpectator()) return;
         ShieldShimmer.Frame frame = ShieldShimmer.frame(player.getUUID());
         if (frame == null) return;
         AbstractClientPlayer avatar = player;

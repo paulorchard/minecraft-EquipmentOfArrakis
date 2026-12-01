@@ -15,9 +15,9 @@ public final class ShieldShimmerApi {
      * {@code collector} unchanged; each model and model part drawn through it also gets the shimmer, so submit nothing
      * but the arms and what is worn on them.
      *
-     * <p>Returns {@code collector} itself when there is nothing to add: no shield up, body shimmer off, spectator, a
-     * screen being drawn, or a shader shadow pass. For an invisible player, model parts (the bare arm) get nothing and
-     * whole models (armour) still shimmer.
+     * <p>Returns {@code collector} itself when there is nothing to add: no shield up, spectator, a screen being drawn,
+     * a shader shadow pass, or a sandworm's death view. For an invisible player, model parts (the bare arm) get nothing
+     * and whole models (armour) still shimmer.
      *
      * <p>The result holds this frame's look: get a new one every frame and do not keep it. The stripe travels along
      * +y of the space the submitted poses are in.
