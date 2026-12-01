@@ -41,5 +41,6 @@
   "islandcraft_equipmentofarrakis.configuration.stripeDirection": "Stripe direction",
   "islandcraft_equipmentofarrakis.configuration.punchyStripe": "Stripe on Punchy's arms",
   "islandcraft_equipmentofarrakis.configuration.wormAttack": "Worm attack",
-  "islandcraft_equipmentofarrakis.configuration.hideBody": "Hide body in death view"
+  "islandcraft_equipmentofarrakis.configuration.hideBody": "Hide body in death view",
+  "effect.islandcraft_equipmentofarrakis.shield_up": "Shield Up"
 }

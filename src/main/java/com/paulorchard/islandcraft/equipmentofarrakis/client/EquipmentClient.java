@@ -20,6 +20,7 @@ public final class EquipmentClient {
         container.registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC);
         // NeoForge's own screen, behind the config button in the mod list.
         container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
+        MarkerLook.register(modBus);
         ShieldHud.register(modBus);
         ShieldViews.register(modBus, NeoForge.EVENT_BUS);
         ShieldKey.register(modBus, NeoForge.EVENT_BUS);

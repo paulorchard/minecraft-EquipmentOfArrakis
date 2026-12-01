@@ -58,6 +58,7 @@ public final class ShieldServer {
             if (signal != ShieldSignal.HIT || !reason.startsWith("hit ")) EquipmentOfArrakis.LOGGER.info("ShieldFX server {}: {} -> {} ({}){}, charge {}",
                     player.getPlainTextName(), name(from), name(to), reason,
                     signal == null ? "" : " [" + name(signal) + "]", charge);
+            ShieldMarker.sync(player, reason);
             if (signal == null) return;
             send(player, new ShieldSignalPayload(player.getUUID(), signal, ticks));
             if (signal == ShieldSignal.BREAK) ShieldSounds.shatter(player);
@@ -137,6 +138,7 @@ public final class ShieldServer {
         if (!(event.getEntity() instanceof ServerPlayer player) || !player.isAlive()) return;
         Shield shield = shield(player);
         shield.rules.tick(now(player), look(shield));
+        ShieldMarker.sync(player, "tick check");
     }
 
     private static Shield shield(ServerPlayer player) {

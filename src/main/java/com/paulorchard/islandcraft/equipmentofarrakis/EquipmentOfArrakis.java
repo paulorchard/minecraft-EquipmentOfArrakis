@@ -5,6 +5,7 @@ import com.paulorchard.islandcraft.equipmentofarrakis.network.ShieldNetwork;
 import com.paulorchard.islandcraft.equipmentofarrakis.server.ShieldCommands;
 import com.paulorchard.islandcraft.equipmentofarrakis.server.ShieldDamage;
 import com.paulorchard.islandcraft.equipmentofarrakis.server.ShieldDrop;
+import com.paulorchard.islandcraft.equipmentofarrakis.server.ShieldMarker;
 import com.paulorchard.islandcraft.equipmentofarrakis.server.ShieldServer;
 import net.minecraft.resources.Identifier;
 import net.neoforged.bus.api.IEventBus;
@@ -21,6 +22,7 @@ public final class EquipmentOfArrakis {
 
     public EquipmentOfArrakis(IEventBus modBus) {
         EquipmentItems.register(modBus);
+        ShieldMarker.register(modBus, NeoForge.EVENT_BUS);
         modBus.addListener(ShieldNetwork::register);
         ShieldServer.register(NeoForge.EVENT_BUS);
         ShieldDamage.register(NeoForge.EVENT_BUS);
