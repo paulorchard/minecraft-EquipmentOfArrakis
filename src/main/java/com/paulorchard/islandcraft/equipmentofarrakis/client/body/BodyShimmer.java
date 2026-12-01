@@ -67,7 +67,6 @@ public final class BodyShimmer {
     public static void setEnabled(boolean on) {
         enabled = on;
         logged.clear();
-        FirstPersonArmour.logAgain();
         EquipmentOfArrakis.LOGGER.info("ShieldFX body {}", on ? "on" : "off");
     }
 
@@ -110,11 +109,6 @@ public final class BodyShimmer {
         ShieldShimmer.Frame frame = ShieldShimmer.frame(player.getUUID());
         if (frame == null) return out;
         return new BodyCollector(out, new Matrix4f(), frame, null, player.isInvisible(), route);
-    }
-
-    /** Whether this collector already adds the shimmer. */
-    static boolean shimmering(SubmitNodeCollector out) {
-        return out instanceof BodyCollector;
     }
 
     /** Vanilla draws a bare arm for an empty main hand and for maps. */

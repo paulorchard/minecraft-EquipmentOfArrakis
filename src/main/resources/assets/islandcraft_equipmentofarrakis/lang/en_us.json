@@ -28,5 +28,6 @@
   "islandcraft_equipmentofarrakis.configuration.stripeSpacing": "Stripe spacing",
   "islandcraft_equipmentofarrakis.configuration.stripeDirection": "Stripe direction",
   "islandcraft_equipmentofarrakis.configuration.punchyStripe": "Stripe on Punchy's arms",
-  "islandcraft_equipmentofarrakis.configuration.firstPersonArmour": "Armour on first-person arms"
+  "islandcraft_equipmentofarrakis.configuration.wormAttack": "Worm attack",
+  "islandcraft_equipmentofarrakis.configuration.hideBody": "Hide body in death view"
 }

@@ -4,6 +4,8 @@ package com.paulorchard.islandcraft.equipmentofarrakis.core;
  * The timing of the shield's states, with the clock passed in as milliseconds. Holds no game types.
  *
  * <p>HIT falls back to UP, DROPPED comes back to UP, and BREAKING ends in OFF, each when its time is up.
+ *
+ * <p>While its wearer is held (slowed to zero) the shield breaks once and cannot be raised.
  */
 public final class ShieldState {
     public enum Phase { OFF, UP, HIT, DROPPED, BREAKING }
@@ -11,6 +13,25 @@ public final class ShieldState {
     private Phase phase = Phase.OFF;
     private long start;
     private long end;
+    private boolean held;
+
+    /** What {@link #hold} did. */
+    public enum Hold { UNCHANGED, BROKE, NOTHING_TO_BREAK, RELEASED }
+
+    public boolean held() {
+        return held;
+    }
+
+    /**
+     * Told every tick whether the wearer is held. Only a change does anything: the start of a hold breaks a shield
+     * that is up, hit or dropped; its end leaves the shield as it is.
+     */
+    public Hold hold(boolean nowHeld, long now, long breakDuration) {
+        if (nowHeld == held) return Hold.UNCHANGED;
+        held = nowHeld;
+        if (!held) return Hold.RELEASED;
+        return breakShield(now, breakDuration) ? Hold.BROKE : Hold.NOTHING_TO_BREAK;
+    }
 
     /** The phase at this moment, after any timed phase that has run out. */
     public Phase phase(long now) {
@@ -35,10 +56,10 @@ public final class ShieldState {
         return Math.min(1, Math.max(0, (now - start) / (float) (end - start)));
     }
 
-    /** Raises the shield. Does nothing if it is already up, hit or dropped. */
+    /** Raises the shield. Does nothing if it is already up, hit or dropped, or while the wearer is held. */
     public boolean on(long now) {
         Phase current = phase(now);
-        if (current != Phase.OFF && current != Phase.BREAKING) return false;
+        if (held || current != Phase.OFF && current != Phase.BREAKING) return false;
         enter(Phase.UP, now, 0);
         return true;
     }

@@ -3,6 +3,7 @@ package com.paulorchard.islandcraft.equipmentofarrakis.client.shimmer;
 import com.paulorchard.islandcraft.equipmentofarrakis.client.ClientConfig;
 import com.paulorchard.islandcraft.equipmentofarrakis.client.OtherMods;
 import com.paulorchard.islandcraft.equipmentofarrakis.client.ShieldControls;
+import com.paulorchard.islandcraft.equipmentofarrakis.client.worm.WormAttack;
 import com.paulorchard.islandcraft.equipmentofarrakis.core.ShieldState;
 import com.paulorchard.islandcraft.equipmentofarrakis.core.ShimmerLook;
 import com.paulorchard.islandcraft.equipmentofarrakis.core.Strength;
@@ -48,7 +49,8 @@ public final class ShieldShimmer {
     /** Null when this player shows nothing now: no shield, off, dropped, or unsafe to draw. */
     public static @Nullable Frame frame(UUID player) {
         ShieldState state = ShieldControls.stateOf(player);
-        if (state == null || !ShimmerTypes.safe()) return null;
+        // Only the local player has a shield, and in the death camera's view nothing of theirs is drawn.
+        if (state == null || !ShimmerTypes.safe() || WormAttack.deathView()) return null;
         long now = Util.getMillis();
         ShimmerLook look = ShimmerLook.of(state.phase(now), state.elapsed(now), state.progress(now),
                 ClientConfig.shimmer(OtherMods.irisShaderPack()))

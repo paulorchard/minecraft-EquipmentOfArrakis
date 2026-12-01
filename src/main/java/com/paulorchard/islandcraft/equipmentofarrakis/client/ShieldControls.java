@@ -26,7 +26,7 @@ import java.util.function.Consumer;
 
 /** The test controls: {@code /arrakis-shieldfx} and three unbound keys. */
 public final class ShieldControls {
-    static final ShieldState STATE = new ShieldState();
+    public static final ShieldState STATE = new ShieldState();
 
     /**
      * The shield of the player asked about, or null if they have none. Only the local player has one in this
@@ -64,7 +64,10 @@ public final class ShieldControls {
             while (BREAK_KEY.consumeClick()) run(Action.BREAK);
         });
         gameBus.addListener(ShieldControls::commands);
-        gameBus.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> STATE.off(Util.getMillis()));
+        gameBus.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> {
+            STATE.off(Util.getMillis());
+            STATE.hold(false, Util.getMillis(), 0);
+        });
     }
 
     /** Whether it did anything. */
@@ -93,7 +96,10 @@ public final class ShieldControls {
         for (Action action : Action.values()) {
             root.then(Commands.literal(name(action)).executes(context -> {
                 ShieldState.Phase before = STATE.phase(Util.getMillis());
-                if (!run(action)) say("Nothing to do: the shield is " + name(before));
+                if (!run(action)) {
+                    say(action == Action.ON && STATE.held() ? "The shield cannot be raised: you are held at zero speed"
+                            : "Nothing to do: the shield is " + name(before));
+                }
                 return Command.SINGLE_SUCCESS;
             }));
         }

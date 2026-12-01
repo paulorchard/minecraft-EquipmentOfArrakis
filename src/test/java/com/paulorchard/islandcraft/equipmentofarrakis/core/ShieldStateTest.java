@@ -95,4 +95,36 @@ class ShieldStateTest {
         shield.off(200);
         assertEquals(OFF, shield.phase(2000));
     }
+
+    @Test
+    void beingHeldBreaksARaisedOrDroppedShieldOnce() {
+        for (boolean dropped : new boolean[] {false, true}) {
+            ShieldState shield = new ShieldState();
+            shield.on(0);
+            if (dropped) shield.shot(10, 1000);
+            org.junit.jupiter.api.Assertions.assertEquals(ShieldState.Hold.BROKE, shield.hold(true, 20, 600));
+            org.junit.jupiter.api.Assertions.assertEquals(ShieldState.Hold.UNCHANGED, shield.hold(true, 70, 600));
+            org.junit.jupiter.api.Assertions.assertEquals(BREAKING, shield.phase(70));
+            org.junit.jupiter.api.Assertions.assertEquals(OFF, shield.phase(5000)); // a dropped shield does not come back
+        }
+    }
+
+    @Test
+    void aShieldThatIsOffStaysOffAndCannotBeRaisedWhileHeld() {
+        ShieldState shield = new ShieldState();
+        org.junit.jupiter.api.Assertions.assertEquals(ShieldState.Hold.NOTHING_TO_BREAK, shield.hold(true, 0, 600));
+        org.junit.jupiter.api.Assertions.assertFalse(shield.on(10));
+        org.junit.jupiter.api.Assertions.assertEquals(OFF, shield.phase(10));
+        org.junit.jupiter.api.Assertions.assertEquals(ShieldState.Hold.RELEASED, shield.hold(false, 20, 600));
+        org.junit.jupiter.api.Assertions.assertEquals(OFF, shield.phase(20)); // released alive: still off
+        org.junit.jupiter.api.Assertions.assertTrue(shield.on(30));
+    }
+
+    @Test
+    void anAttackThatEndsBeforeZeroLeavesTheShieldAlone() {
+        ShieldState shield = new ShieldState();
+        shield.on(0);
+        org.junit.jupiter.api.Assertions.assertEquals(ShieldState.Hold.UNCHANGED, shield.hold(false, 3000, 600));
+        org.junit.jupiter.api.Assertions.assertEquals(UP, shield.phase(3000));
+    }
 }

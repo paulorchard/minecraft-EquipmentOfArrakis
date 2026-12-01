@@ -4,6 +4,7 @@ import com.paulorchard.islandcraft.equipmentofarrakis.EquipmentOfArrakis;
 import com.paulorchard.islandcraft.equipmentofarrakis.client.body.BodyShimmer;
 import com.paulorchard.islandcraft.equipmentofarrakis.client.item.ItemShimmer;
 import com.paulorchard.islandcraft.equipmentofarrakis.client.shimmer.ShieldShimmer;
+import com.paulorchard.islandcraft.equipmentofarrakis.client.worm.WormAttack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -24,5 +25,6 @@ public final class EquipmentClient {
         ShieldShimmer.register(modBus, NeoForge.EVENT_BUS);
         ItemShimmer.register(modBus);
         BodyShimmer.register(modBus, NeoForge.EVENT_BUS);
+        WormAttack.register(modBus, NeoForge.EVENT_BUS);
     }
 }
