@@ -1,43 +1,45 @@
-package com.paulorchard.islandcraft.equipmentofarrakis.client.arm;
+package com.paulorchard.islandcraft.equipmentofarrakis.client.body;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.paulorchard.islandcraft.equipmentofarrakis.EquipmentOfArrakis;
+import com.paulorchard.islandcraft.equipmentofarrakis.client.ClientConfig;
+import com.paulorchard.islandcraft.equipmentofarrakis.client.OtherMods;
+import com.paulorchard.islandcraft.equipmentofarrakis.client.shimmer.ShieldShimmer;
+import com.paulorchard.islandcraft.equipmentofarrakis.client.shimmer.ShimmerDraw;
+import com.paulorchard.islandcraft.equipmentofarrakis.client.shimmer.ShimmerPass;
+import com.paulorchard.islandcraft.equipmentofarrakis.client.shimmer.ShimmerTypes;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
-import net.minecraft.util.LightCoordsUtil;
-import net.minecraft.world.entity.HumanoidArm;
+import org.joml.Matrix4f;
+import org.jspecify.annotations.Nullable;
 
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.lang.reflect.Proxy;
 import java.util.Arrays;
+import java.util.List;
 
 /**
- * The two arm routes in Punchy!'s publicly documented API (https://wiki.punchymod.com/punchy/api), called by
- * name only. Written from that page; nothing here comes from the mod's files.
+ * Punchy!'s arms, through its publicly documented API (https://wiki.punchymod.com/punchy/api), called by name only.
+ * Written from that page; nothing here comes from the mod's files.
+ *
+ * <p>The wash goes through {@code armOverlays}, a layer Punchy draws itself. That layer cannot scroll, so the moving
+ * stripe is drawn by us over the arm part that {@code drawOnArm} hands over.
  */
-final class PunchyArms {
+final class PunchyShimmer {
     private static final String API = "punchy.api.PunchyApi";
+    private static final String WHITE = EquipmentOfArrakis.id("textures/misc/white.png").toString();
     private static boolean failed;
 
-    private PunchyArms() {}
-
-    static String apiVersion() {
-        try {
-            return String.valueOf(Class.forName(API).getMethod("version").invoke(null));
-        } catch (NoSuchMethodException e) {
-            return "1";
-        } catch (Throwable e) {
-            return "unknown";
-        }
-    }
+    private PunchyShimmer() {}
 
     static void register() {
         if (!OtherMods.punchyPresent()) return;
-        listen("armOverlays", PunchyArms::overlays);
-        listen("drawOnArm", PunchyArms::drawOnArm);
+        listen("armOverlays", PunchyShimmer::wash);
+        listen("drawOnArm", PunchyShimmer::stripe);
     }
 
     private interface Callback {
@@ -79,29 +81,37 @@ final class PunchyArms {
         }
     }
 
-    /** Called as (player, leftArm, out): we add one layer; Punchy draws it. */
-    private static void overlays(Method declared, Object[] args) throws Exception {
-        if (ArmShimmer.method() != ArmShimmer.Method.PUNCHY) return;
+    /** The shimmer for the local player's arms now, or null. Punchy's first-person arms are always theirs. */
+    private static ShieldShimmer.@Nullable Frame frame() {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (!BodyShimmer.enabled() || player == null || player.isSpectator()) return null;
+        return ShieldShimmer.frame(player.getUUID());
+    }
+
+    /** Called every frame as (player, leftArm, out): one layer of the wash colour, at full light. */
+    private static void wash(Method declared, Object[] args) throws Exception {
+        ShieldShimmer.Frame frame = frame();
+        if (frame == null) return;
         Object out = args[2];
         find(declared.getParameterTypes()[2], out, "add", String.class, int.class, boolean.class)
-                .invoke(out, ArmShimmer.WHITE.toString(), ArmShimmer.overlayColour(), true);
+                .invoke(out, WHITE, frame.washColour(), true);
         // All we can know here is that Punchy asked and took the layer.
-        ArmShimmer.drewArm("punchy(layer-handed-over)", (boolean) args[1] ? HumanoidArm.LEFT : HumanoidArm.RIGHT);
+        BodyShimmer.log("punchy-wash(layer-handed-over)", (boolean) args[1] ? "left_arm" : "right_arm");
     }
 
     /** Called with an object describing the arm Punchy is drawing. */
-    private static void drawOnArm(Method declared, Object[] args) throws Exception {
-        if (ArmShimmer.method() != ArmShimmer.Method.PUNCHY_DRAW) return;
+    private static void stripe(Method declared, Object[] args) throws Exception {
+        ShieldShimmer.Frame frame = frame();
+        if (frame == null || !ClientConfig.punchyStripe()) return;
         Class<?> type = declared.getParameterTypes()[0];
         Object arm = args[0];
         PoseStack pose = (PoseStack) find(type, arm, "poseStack").invoke(arm);
         ModelPart part = (ModelPart) find(type, arm, "armPart").invoke(arm);
         SubmitNodeCollector sink = (SubmitNodeCollector) find(type, arm, "sink").invoke(arm);
-        int overlay = (int) find(type, arm, "overlay").invoke(arm);
         boolean left = (boolean) find(type, arm, "leftArm").invoke(arm);
-        sink.order(1).submitModelPart(part, pose, RenderTypes.entityTranslucentEmissive(ArmShimmer.WHITE),
-                LightCoordsUtil.FULL_BRIGHT, overlay, null, ArmShimmer.overlayColour(), null);
-        ArmShimmer.drewArm(ArmShimmer.Method.PUNCHY_DRAW.id, left ? HumanoidArm.LEFT : HumanoidArm.RIGHT);
+        ShimmerDraw.part(sink.order(1), pose, new Matrix4f(),
+                List.of(new ShimmerPass(ShimmerTypes.PLAIN, ShieldShimmer.bodyStripe(), frame.stripeColour())), part);
+        BodyShimmer.log("punchy-stripe", left ? "left_arm" : "right_arm");
     }
 
     /** A public method on the declared parameter type, or failing that on the object passed. */

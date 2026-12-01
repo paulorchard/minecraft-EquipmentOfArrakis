@@ -1,5 +1,6 @@
 package com.paulorchard.islandcraft.equipmentofarrakis.client.item;
 
+import com.paulorchard.islandcraft.equipmentofarrakis.client.shimmer.HeldItemGuard;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.item.ItemModel;
 import net.minecraft.client.renderer.item.ItemModelResolver;
@@ -11,10 +12,11 @@ import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
+import java.util.UUID;
 
 /**
- * Wraps each item definition's model. It lets the model fill in the render state as usual and then, for an item the
- * local player is holding, adds one shimmer layer per layer the model made.
+ * Wraps each item definition's model. It lets the model fill in the render state as usual and then, for an item a
+ * shielded player is holding, adds one shimmer layer per layer the model made.
  */
 record ShimmerModel(ItemModel model) implements ItemModel {
     /** A bundle resolves its selected item through here again; only the outermost call adds layers. */
@@ -31,20 +33,20 @@ record ShimmerModel(ItemModel model) implements ItemModel {
         } finally {
             depth[0]--;
         }
-        if (depth[0] == 0 && ItemShimmer.attaches(item, displayContext, owner)) {
-            attach(output, before, item, displayContext, owner != null);
-        }
+        if (depth[0] != 0) return;
+        UUID holder = ItemShimmer.holder(item, displayContext, owner);
+        if (holder == null) return;
+        int end = output.activeLayerCount;
+        if (ItemShimmer.shimmers(item)) attach(output, before, end, item, displayContext, holder, owner != null);
+        guard(output, before, end);
     }
 
-    private static void attach(ItemStackRenderState output, int first, ItemStack item, ItemDisplayContext context,
-            boolean playerOwned) {
+    private static void attach(ItemStackRenderState output, int first, int end, ItemStack item,
+            ItemDisplayContext context, UUID holder, boolean named) {
         String id = BuiltInRegistries.ITEM.getKey(item.getItem()).toString();
-        int end = output.activeLayerCount;
         for (int i = first; i < end; i++) {
             ItemStackRenderState.LayerRenderState source = output.layers[i];
-            ShimmerRenderer.Part part = new ShimmerRenderer.Part(id, context, playerOwned,
-                    List.copyOf(source.quads),
-                    source.tintLayers == null ? new int[0] : source.tintLayers.toIntArray(),
+            ShimmerRenderer.Part part = new ShimmerRenderer.Part(id, context, holder, named, List.copyOf(source.quads),
                     source.specialRenderer, source.argumentForSpecialRendering);
             ItemStackRenderState.LayerRenderState added = output.newLayer();
             added.setItemTransform(source.itemTransform);
@@ -52,6 +54,14 @@ record ShimmerModel(ItemModel model) implements ItemModel {
             added.setParticleMaterial(source.particleMaterial);
             added.setupSpecialModel(ShimmerRenderer.INSTANCE, part);
         }
-        if (end > first) ItemShimmer.log("attached", id, context, playerOwned);
+        if (end > first) ItemShimmer.log("attached", id, context, named);
+    }
+
+    /** Marks the item's own special renderers, also for items that do not shimmer, so the body leaves them alone. */
+    private static void guard(ItemStackRenderState output, int first, int end) {
+        for (int i = first; i < end; i++) {
+            ItemStackRenderState.LayerRenderState layer = output.layers[i];
+            if (layer.specialRenderer != null) layer.specialRenderer = new HeldItemGuard(layer.specialRenderer);
+        }
     }
 }

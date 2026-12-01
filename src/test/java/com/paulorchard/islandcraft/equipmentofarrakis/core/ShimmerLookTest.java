@@ -65,4 +65,19 @@ class ShimmerLookTest {
         assertEquals(0.5F, ShimmerLook.sweepPhase(2400, 1600), 0.001F);
         assertEquals(0.0F, ShimmerLook.sweepPhase(3200, 1600), 0.001F);
     }
+
+    @Test
+    void bodyStripeIsLevelAndTravelsTheChosenWay() {
+        // Level: where the point is sideways makes no difference, only its height.
+        assertEquals(Sweep.body(0, 1.2F, true).u(0, 0.6F, 0), Sweep.body(0, 1.2F, true).u(3, 0.6F, -2), 0.001F);
+        // Half a sweep later the same coordinate is half a spacing higher, or lower when travelling down.
+        assertEquals(Sweep.body(0, 1.2F, true).u(0, 0.5F, 0), Sweep.body(0.5F, 1.2F, true).u(0, 1.1F, 0), 0.001F);
+        assertEquals(Sweep.body(0, 1.2F, false).u(0, 0.5F, 0), Sweep.body(0.5F, 1.2F, false).u(0, -0.1F, 0), 0.001F);
+    }
+
+    @Test
+    void washSitsInTheMiddleOfTheStripeEverywhere() {
+        assertEquals(0.5F, Sweep.flat().u(7, -3, 2), 0.001F);
+        assertEquals(ShimmerLook.sweep(1, 2, 3, 0.25F, 1.2F), Sweep.item(0.25F, 1.2F).u(1, 2, 3), 0.001F);
+    }
 }

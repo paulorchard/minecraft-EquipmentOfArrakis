@@ -20,14 +20,21 @@ public final class ClientConfig {
     private static final ModConfigSpec.DoubleValue DROP_SECONDS;
     private static final ModConfigSpec.DoubleValue BREAK_SECONDS;
     private static final ModConfigSpec.DoubleValue BREAK_FLASH_SECONDS;
-    private static final ModConfigSpec.ConfigValue<String> ARM_COLOUR;
-    private static final ModConfigSpec.DoubleValue ARM_STRENGTH;
 
     private static final ModConfigSpec.DoubleValue WASH_OPACITY;
     private static final ModConfigSpec.DoubleValue STRIPE_OPACITY;
     private static final ModConfigSpec.DoubleValue FLASH_OPACITY;
     private static final ModConfigSpec.DoubleValue SWEEP_SECONDS;
     private static final ModConfigSpec.DoubleValue STRIPE_SPACING;
+
+    private static final ModConfigSpec.ConfigValue<String> BODY_DIRECTION;
+    private static final ModConfigSpec.DoubleValue BODY_SWEEP_SECONDS;
+    private static final ModConfigSpec.DoubleValue BODY_STRIPE_SPACING;
+    private static final ModConfigSpec.BooleanValue PUNCHY_STRIPE;
+
+    private static final ModConfigSpec.DoubleValue SHADER_WASH_OPACITY;
+    private static final ModConfigSpec.DoubleValue SHADER_STRIPE_OPACITY;
+    private static final ModConfigSpec.DoubleValue SHADER_FLASH_OPACITY;
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -53,7 +60,8 @@ public final class ClientConfig {
         BREAK_FLASH_SECONDS = builder.comment("The part of breakSeconds before the glow splits.")
                 .defineInRange("breakFlashSeconds", 0.12, 0.0, 1.0);
         builder.pop();
-        builder.comment("The held-item shimmer. It uses the glow's colours and breathing pulse.").push("item");
+        builder.comment("Strength of the shimmer on items and body, and the held item's stripe.",
+                "Colours and breathing pulse are the glow's.").push("item");
         WASH_OPACITY = builder.comment("Even colour over the whole item.")
                 .defineInRange("washOpacity", 0.3, 0.0, 1.0);
         STRIPE_OPACITY = builder.comment("The stripe that sweeps along the item.")
@@ -65,10 +73,22 @@ public final class ClientConfig {
         STRIPE_SPACING = builder.comment("Distance between stripes, in item widths.")
                 .defineInRange("stripeSpacing", 1.2, 0.3, 8.0);
         builder.pop();
-        builder.push("arm");
-        ARM_COLOUR = builder.comment("Test tint for the arm experiment. Not the final look.")
-                .define("testColour", "#ff20ff", ClientConfig::isColour);
-        ARM_STRENGTH = builder.comment("Strength of that tint.").defineInRange("testStrength", 0.75, 0.05, 1.0);
+        builder.comment("The stripe on the body and arms. Its wash and stripe strengths are the item's.").push("body");
+        BODY_DIRECTION = builder.comment("Which way the stripe travels: up or down.")
+                .define("stripeDirection", "up", value -> "up".equals(value) || "down".equals(value));
+        BODY_SWEEP_SECONDS = builder.comment("Time for one stripe to reach where the one ahead of it was.",
+                        "The same value as item.sweepSeconds keeps body and item in step.",
+                        "Speed is stripeSpacing divided by this, in blocks a second.")
+                .defineInRange("sweepSeconds", 1.6, 0.2, 20.0);
+        BODY_STRIPE_SPACING = builder.comment("Height between stripes, in blocks.")
+                .defineInRange("stripeSpacing", 1.2, 0.3, 8.0);
+        PUNCHY_STRIPE = builder.comment("Draw the moving stripe on Punchy's arms. Off leaves the breathing wash.")
+                .define("punchyStripe", true);
+        builder.pop();
+        builder.comment("Used instead of the item strengths while an Iris shader pack is in use.").push("shaderPack");
+        SHADER_WASH_OPACITY = builder.defineInRange("washOpacity", 0.55, 0.0, 1.0);
+        SHADER_STRIPE_OPACITY = builder.defineInRange("stripeOpacity", 0.85, 0.0, 1.0);
+        SHADER_FLASH_OPACITY = builder.defineInRange("flashOpacity", 0.9, 0.0, 1.0);
         builder.pop();
         SPEC = builder.build();
     }
@@ -97,13 +117,18 @@ public final class ClientConfig {
     public static long dropMillis() { return millis(DROP_SECONDS); }
     public static long breakMillis() { return millis(BREAK_SECONDS); }
     public static long breakFlashMillis() { return millis(BREAK_FLASH_SECONDS); }
-    public static int armColour() { return rgb(ARM_COLOUR); }
-    public static float armStrength() { return ARM_STRENGTH.get().floatValue(); }
+    public static long bodySweepMillis() { return millis(BODY_SWEEP_SECONDS); }
+    public static float bodyStripeSpacing() { return BODY_STRIPE_SPACING.get().floatValue(); }
+    public static boolean bodyStripeUp() { return "up".equals(BODY_DIRECTION.get()); }
+    public static boolean punchyStripe() { return PUNCHY_STRIPE.get(); }
     public static long sweepMillis() { return millis(SWEEP_SECONDS); }
     public static float stripeSpacing() { return STRIPE_SPACING.get().floatValue(); }
 
-    public static ShimmerLook.Settings shimmer() {
-        return new ShimmerLook.Settings(WASH_OPACITY.get().floatValue(), STRIPE_OPACITY.get().floatValue(),
-                FLASH_OPACITY.get().floatValue(), breatheSeconds(), breatheDepth(), breakMillis(), breakFlashMillis());
+    public static ShimmerLook.Settings shimmer(boolean shaderPack) {
+        return new ShimmerLook.Settings(
+                (shaderPack ? SHADER_WASH_OPACITY : WASH_OPACITY).get().floatValue(),
+                (shaderPack ? SHADER_STRIPE_OPACITY : STRIPE_OPACITY).get().floatValue(),
+                (shaderPack ? SHADER_FLASH_OPACITY : FLASH_OPACITY).get().floatValue(),
+                breatheSeconds(), breatheDepth(), breakMillis(), breakFlashMillis());
     }
 }

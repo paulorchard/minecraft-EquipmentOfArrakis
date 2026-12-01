@@ -4,8 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.paulorchard.islandcraft.equipmentofarrakis.EquipmentOfArrakis;
-import com.paulorchard.islandcraft.equipmentofarrakis.client.arm.ArmShimmer;
-import com.paulorchard.islandcraft.equipmentofarrakis.client.arm.OtherMods;
+import com.paulorchard.islandcraft.equipmentofarrakis.client.body.BodyShimmer;
 import com.paulorchard.islandcraft.equipmentofarrakis.client.item.ItemShimmer;
 import com.paulorchard.islandcraft.equipmentofarrakis.core.ShieldState;
 import net.minecraft.client.KeyMapping;
@@ -19,15 +18,23 @@ import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Locale;
+import java.util.UUID;
+import java.util.function.Consumer;
 
 /** The test controls: {@code /arrakis-shieldfx} and three unbound keys. */
 public final class ShieldControls {
     static final ShieldState STATE = new ShieldState();
 
-    public static ShieldState state() {
-        return STATE;
+    /**
+     * The shield of the player asked about, or null if they have none. Only the local player has one in this
+     * experiment; other players' would be looked up here.
+     */
+    public static @Nullable ShieldState stateOf(UUID player) {
+        var local = Minecraft.getInstance().player;
+        return local != null && local.getUUID().equals(player) ? STATE : null;
     }
 
     private enum Action { ON, OFF, HIT, SHOT, BREAK }
@@ -91,53 +98,41 @@ public final class ShieldControls {
             }));
         }
 
-        LiteralArgumentBuilder<CommandSourceStack> arm = Commands.literal("arm");
-        arm.then(Commands.literal("list").executes(context -> {
-            for (ArmShimmer.Method method : ArmShimmer.Method.values()) {
-                say(method.id + ": " + method.description);
-            }
-            return Command.SINGLE_SUCCESS;
-        }));
-        for (ArmShimmer.Method method : ArmShimmer.Method.values()) {
-            arm.then(Commands.literal(method.id).executes(context -> {
-                ArmShimmer.select(method);
-                say("Arm method: " + method.id);
-                if (method.needsPunchy() && !OtherMods.punchyPresent()) say("Punchy is not installed: nothing will draw");
-                return Command.SINGLE_SUCCESS;
-            }));
-        }
-        root.then(arm);
-
-        LiteralArgumentBuilder<CommandSourceStack> item = Commands.literal("item");
-        item.then(Commands.literal("list").executes(context -> {
-            for (ItemShimmer.Method method : ItemShimmer.Method.values()) {
-                say(method.id + ": " + method.description);
-            }
-            return Command.SINGLE_SUCCESS;
-        }));
-        for (ItemShimmer.Method method : ItemShimmer.Method.values()) {
-            item.then(Commands.literal(method.id).executes(context -> {
-                ItemShimmer.select(method);
-                say("Item method: " + method.id);
-                if (method != ItemShimmer.Method.OFF && STATE.phase(Util.getMillis()) == ShieldState.Phase.OFF) {
-                    say("The shield is off: /arrakis-shieldfx on");
-                }
-                return Command.SINGLE_SUCCESS;
-            }));
-        }
-        root.then(item);
+        root.then(toggle("body", BodyShimmer::setEnabled));
+        root.then(toggle("item", ItemShimmer::setEnabled));
 
         root.then(Commands.literal("state").executes(context -> {
             String line = "Shield " + name(STATE.phase(Util.getMillis()))
-                    + ", arm method " + ArmShimmer.method().id
-                    + ", item method " + ItemShimmer.method().id
-                    + ", Punchy " + OtherMods.punchyDescription()
+                    + ", body " + onOff(BodyShimmer.enabled())
+                    + ", item " + onOff(ItemShimmer.enabled())
+                    + ", shader pack " + (OtherMods.irisShaderPack() ? "yes" : "no")
+                    + ", Punchy " + (OtherMods.punchyPresent() ? "present" : "absent")
                     + ", PAL " + (OtherMods.palPresent() ? "present" : "absent");
             say(line);
             EquipmentOfArrakis.LOGGER.info("ShieldFX state: {}", line);
             return Command.SINGLE_SUCCESS;
         }));
         event.getDispatcher().register(root);
+    }
+
+    private static String onOff(boolean on) {
+        return on ? "on" : "off";
+    }
+
+    /** {@code <name> on|off} for one of the two shimmers. */
+    private static LiteralArgumentBuilder<CommandSourceStack> toggle(String name, Consumer<Boolean> set) {
+        LiteralArgumentBuilder<CommandSourceStack> command = Commands.literal(name);
+        for (boolean on : new boolean[] {true, false}) {
+            command.then(Commands.literal(onOff(on)).executes(context -> {
+                set.accept(on);
+                say("Shimmer on " + name + ": " + onOff(on));
+                if (on && STATE.phase(Util.getMillis()) == ShieldState.Phase.OFF) {
+                    say("The shield is off: /arrakis-shieldfx on");
+                }
+                return Command.SINGLE_SUCCESS;
+            }));
+        }
+        return command;
     }
 
     private static void say(String message) {

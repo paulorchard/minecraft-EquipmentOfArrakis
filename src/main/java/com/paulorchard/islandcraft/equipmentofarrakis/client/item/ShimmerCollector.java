@@ -1,6 +1,8 @@
 package com.paulorchard.islandcraft.equipmentofarrakis.client.item;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.paulorchard.islandcraft.equipmentofarrakis.client.shimmer.ShimmerDraw;
+import com.paulorchard.islandcraft.equipmentofarrakis.client.shimmer.ShimmerPass;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelPart;
@@ -14,7 +16,6 @@ import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.network.chat.Component;
@@ -52,14 +53,7 @@ final class ShimmerCollector implements SubmitNodeCollector {
             int lightCoords, int overlayCoords, int tintedColor, @Nullable TextureAtlasSprite sprite, int outlineColor,
             ModelFeatureRenderer.@Nullable CrumblingOverlay crumblingOverlay) {
         if (!seen.add(model)) return;
-        for (ShimmerPass pass : passes) {
-            out.submitCustomGeometry(poseStack, pass.type(), (pose, buffer) -> {
-                PoseStack stack = new PoseStack();
-                stack.last().set(pose);
-                model.setupAnim(state);
-                model.renderToBuffer(stack, pass.into(buffer, toItem), lightCoords, OverlayTexture.NO_OVERLAY, -1);
-            });
-        }
+        ShimmerDraw.model(out, poseStack, toItem, passes, model, state);
     }
 
     @Override
@@ -67,13 +61,7 @@ final class ShimmerCollector implements SubmitNodeCollector {
             int overlayCoords, @Nullable TextureAtlasSprite sprite, boolean sheeted, boolean hasFoil, int tintedColor,
             ModelFeatureRenderer.@Nullable CrumblingOverlay crumblingOverlay, int outlineColor) {
         if (!seen.add(modelPart)) return;
-        for (ShimmerPass pass : passes) {
-            out.submitCustomGeometry(poseStack, pass.type(), (pose, buffer) -> {
-                PoseStack stack = new PoseStack();
-                stack.last().set(pose);
-                modelPart.render(stack, pass.into(buffer, toItem), lightCoords, OverlayTexture.NO_OVERLAY, -1);
-            });
-        }
+        ShimmerDraw.part(out, poseStack, toItem, passes, modelPart);
     }
 
     @Override
