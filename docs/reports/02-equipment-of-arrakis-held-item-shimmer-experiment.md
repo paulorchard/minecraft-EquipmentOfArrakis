@@ -1,6 +1,6 @@
 # Report — Prompt 02 Held item shimmer experiment
 
-Status: partly; the render-state shimmer works in vanilla first person, PAL's model and F5 with Sodium, but Punchy was not run and shader packs could not be run in the dev client. Tag `equipment-02`.
+Status: done; the owner reports that all tests pass in their setup, with `shimmer` seen with Punchy and the Solas shader pack, though fainter under Solas. Tag `equipment-02` (the code; this report has later commits).
 
 ## What was built
 
@@ -57,13 +57,21 @@ Status: partly; the render-state shimmer works in vanilla first person, PAL's mo
 - The owner, watching, noticed the crash around the shield and trident. In the log of the Solas retry with PAL and Weapons, `glint` was selected and the shield was the last item switched to when the shaders came on; the trident had not been switched to under `glint`. The first run crashed with an empty hand and a torch in the off hand, so I cannot tie the crash to one item.
 - Iris accepted the `shimmer` pipeline at startup (`shimmer pipeline given to Iris`). Whether it then draws under a pack is unknown.
 
+**The owner's test, in ArrakisTest01 (added afterwards)**
+- The owner reports that it works well with their mod setup and that all tests pass. Which method and look they want, and whether glow plus item is enough, are not yet stated.
+- Their stills (instance `screenshots`, 22.43–22.48; Punchy and Solas in the logs) show the shimmer on an iron sword in F5 and first person, on a shield and on a trident, with shaders on and off, and together with the `punchy` arm method.
+- Logs, with Punchy present: **Punchy's first-person item is drawn from a third-person-context render state** (`drew … context=third_person_right_hand … camera=first`), including while PAL is animating. The route reaches it with no Punchy method.
+- Logs, with Solas on: `shimmer`, `glint` and `outline` were drawn and there is no crash report. `tint` was logged only with shaders off.
+- **Under Solas the amber is much fainter**: compare the trident at 22.44.16 (shaders off) and 22.44.20 (on), where mostly the pale stripe is left.
+- The logs show Punchy loaded in every session; they cannot show whether its **Enable Punchy** setting was also tried off.
+
 **Read from source**
 - The facts in the first answer below.
 
 ## Inferred (not verified)
 
-- **Punchy:** whether the shimmer reaches its hands.
-- **Shader packs:** every method's appearance under them, and whether anything crashes in your instance with a method selected.
+- **Why Solas weakens the amber**, and how other shader packs treat it.
+- `outline` under Punchy: its third-person context lets it through the first-person gate, and it was logged as drawn, but I have no still of how it looks.
 - Fabulous graphics: translucent items may not match, since our layer draws to the main target.
 - Config reload without restart (same mechanism as before; not edited in a running game).
 - The command text: the run called the code directly, not through commands.
@@ -88,7 +96,7 @@ Status: partly; the render-state shimmer works in vanilla first person, PAL's mo
 | Third person, F5 | yes (seen) |
 | Vanilla first-person map | no: it is drawn as bare geometry, not as an item |
 | Movement climbing arms | no item is drawn then |
-| Punchy | unknown |
+| Punchy first person | yes (owner's stills and logs); it uses a third-person context |
 | A mod that reads an item's quads or textures and draws them itself | no |
 
 ### Punchy's public wiki
@@ -134,7 +142,7 @@ Colour and strength already carry the pulse, hit, drop and break. The caller dra
 
 ## Surprises, problems, deviations
 
-1. **Shaders untested**, and the dev client cannot run them (above).
+1. **The dev client cannot run shader packs** (above), though the owner's instance can.
 2. **More than one dev-client run:** one full run, which crashed when it turned shaders on; one that crashed at load with shaders still on; one without our mod to place the blame; one with the second shader pack, which also supplied the retaken stills.
 3. A safety check refused one command because it cleared old crash reports with a wildcard. I did not delete them; they are in the git-ignored `run/crash-reports/`.
 4. **No first-person map shimmer.** It would need a mixin into vanilla's map drawing; not cheap enough for this question.
@@ -188,11 +196,11 @@ Then try `/arrakis-shieldfx hit`, `shot` and `break` with your favourite method.
 
 ## Suggested next steps (IDEA's view)
 
-1. Judge `shimmer` first; it is the only one with the intended look on every path seen. Tune `washOpacity` and `stripeSpacing` live.
-2. Keep the hotbar glow as the reliable signal. The item is empty-handed at times, and no method covers that.
-3. If glow plus item is enough, drop the arm methods and the `tint` replay code, which only exists for them and 0.1.0.
-4. If `shimmer` fails under shaders, `glint` is the next thing to try, since it uses a pipeline Iris already knows.
-5. If Punchy is not reached, add one method on its `drawItem` hook.
+1. Choose the method and look. `shimmer` is the one with the intended look on every path seen.
+2. Raise `washOpacity` with Solas on and see whether the amber comes back; if it then looks too strong without shaders, use a second value under a shader pack.
+3. Keep the hotbar glow as the reliable signal. The item is empty-handed at times, and no method covers that.
+4. If glow plus item is enough, drop the arm methods and the `tint` replay code, which only exists for them and 0.1.0.
+5. No Punchy item method is needed.
 6. Add the colour call for Movement only when the real shield exists.
 
 ## Owner observations (human)
