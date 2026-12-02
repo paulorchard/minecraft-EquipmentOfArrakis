@@ -1,5 +1,30 @@
 # The Cutter Ray's held pose
 
+## Since 0.11.0: the game's crossbow is the base, and the PAL pose is a switch
+
+The held look is now the vanilla **charged crossbow** pose (`HumanoidModel.ArmPose.CROSSBOW_HOLD`, given by the item's
+client extension) in every view, plus in first person the charged crossbow's hand transform. It needs no other mod.
+Everything tunable is in **`assets/islandcraft_equipmentofarrakis/cutter_ray/tuning.json`**, read on every resource
+reload (**F3 + T**); a resource pack with the same path replaces it, and a missing or broken file gives the compiled
+defaults (and one log line). The pack `resourcepacks/cutterraytune` in the test instance carries a copy.
+
+| Key | Meaning |
+|---|---|
+| `pal_pose` | **the PAL switch**, default `false`. Off: the PAL layer never plays and the vanilla pose is the whole pose. On: the 0.10.0 PAL pose and its first-person animation play, as described below |
+| `first_person_hand.translation / rotation / scale` | the hand transform in first person: translation in blocks (x mirrored for a left hand), rotation in degrees, scale. Defaults are the crossbow's: (-0.081864, -0.52, -0.72), 10 degrees of y |
+| `first_person_muzzle.right_down_forward` | where the beam starts in first person, in the camera's frame, blocks |
+| `third_person_muzzle.right_up_forward` | where it starts in third person and for other players, in the body's frame from the shoulder; the look pitch turns the up and forward parts about the shoulder |
+| `third_person_muzzle.shoulder_drop` | the shoulder is this far below the eye |
+| `beam.thickness_px`, `impact_px`, `impact_lift` | beam thickness and impact square side in pixels; the lift off the face in blocks |
+
+The beam's range is not here: it is `CutterRay.RANGE` (5). The device's orientation in the hand is the display block of
+`models/item/arrakis_cutter_ray.json` (the crossbow's numbers, copied), tunable there. `/arrakis_cutter debug on|off`
+(operators) draws a red cube at the muzzle point, a yellow cube at the hit point and a line of text.
+
+What follows is the PAL pose (0.9.0, 0.10.0). It matters only with `pal_pose` on.
+
+---
+
 Since 0.9.0, extended in 0.10.0. The pose is played by **Player Animation Library** (PAL, by ZigyTheBird) on everyone who
 holds the Cutter Ray in the main hand. Every client needs PAL 1.2.10 or newer; a dedicated server does not. The method is
 the same as in Weapons of Arrakis's `docs/animating.md`; the rig is the same.

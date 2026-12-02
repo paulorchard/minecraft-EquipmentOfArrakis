@@ -62,66 +62,16 @@ final class CutterPose {
         // Before the player's own tick, in which the library ticks its layers and takes over the first person:
         // a pose started here is on screen from the next frame, with no empty hand before it.
         gameBus.addListener(CutterPose::tick);
-        gameBus.addListener(CutterPose::onClick);
-        // A respawn is a new player object: the old one's pose goes with it.
-        gameBus.addListener((ClientPlayerNetworkEvent.Clone event) -> {
-            Layer layer = layer(event.getOldPlayer());
-            if (layer != null && layer.state.drawing()) {
-                layer.state.reset();
-                layer.take();
-                EquipmentOfArrakis.LOGGER.info("CutterRay pose stopped (respawn: the old player is gone)");
-            }
-        });
-        gameBus.addListener((ClientPlayerNetworkEvent.LoggingOut event) -> {
-            Layer layer = event.getPlayer() == null ? null : layer(event.getPlayer());
-            if (layer != null && layer.state.drawing()) {
-                layer.state.reset();
-                layer.take();
-                EquipmentOfArrakis.LOGGER.info("CutterRay pose stopped (logout)");
-            }
-        });
     }
 
     private static Layer layer(Avatar avatar) {
         return PlayerAnimationAccess.getPlayerAnimationLayer(avatar, LAYER) instanceof Layer layer ? layer : null;
     }
 
-    /** Whether the pose is on the local player: what Punchy is asked to step aside for. */
-    static boolean onLocalPlayer() {
-        LocalPlayer player = Minecraft.getInstance().player;
-        if (player == null) return false;
-        Layer layer = layer(player);
-        return layer != null && layer.state.drawing();
-    }
-
     private static void tick(PlayerTickEvent.Pre event) {
         if (!(event.getEntity() instanceof AbstractClientPlayer player)) return;
         Layer layer = layer(player);
         if (layer != null) layer.update(player);
-    }
-
-    static boolean holds(Player player) {
-        return player.getMainHandItem().is(EquipmentItems.CUTTER_RAY.get());
-    }
-
-    /**
-     * A left click with the Cutter Ray does nothing: no swing (which would move the arm out of the pose), no mining,
-     * no attack. The server refuses them too. The right click is the ray itself, and swings nothing.
-     */
-    private static void onClick(InputEvent.InteractionKeyMappingTriggered event) {
-        Minecraft minecraft = Minecraft.getInstance();
-        if (!event.isAttack() || minecraft.player == null || !holds(minecraft.player)) return;
-        event.setCanceled(true);
-        event.setSwingHand(false);
-        if (minecraft.gameMode != null) minecraft.gameMode.stopDestroyBlock();
-    }
-
-    private static String goneReason(AbstractClientPlayer player) {
-        if (!player.isAlive()) return "dead";
-        if (player.isRemoved()) return "removed";
-        if (player.isSpectator()) return "spectator";
-        if (WormAttack.gearHidden(player)) return "gear hidden (worm death view)";
-        return null;
     }
 
     /** The local player's own first-person camera sees the first-person animation; everyone else, the other. */
@@ -155,30 +105,28 @@ final class CutterPose {
 
         void update(AbstractClientPlayer player) {
             mirror.enabled = player.getMainArm() == HumanoidArm.LEFT;
-            String gone = goneReason(player);
-            HeldPose.Action action = state.tick(new HeldPose.Input(gone != null, holds(player)));
+            String gone = CutterHold.goneReason(player);
+            // Off (the default): this layer never plays, and the game's crossbow pose is the whole pose.
+            boolean holding = CutterTuningLoader.get().palPose() && CutterHold.holds(player);
+            HeldPose.Action action = state.tick(new HeldPose.Input(gone != null, holding));
             boolean local = player instanceof LocalPlayer;
             switch (action) {
                 case START -> {
-                    if (play(player) && local) {
-                        EquipmentOfArrakis.LOGGER.info("CutterRay pose started (held in the main hand)");
-                    }
+                    play(player);
                 }
                 case FINISH -> {
                     take();
                     if (local) {
-                        EquipmentOfArrakis.LOGGER.info("CutterRay pose stopped (put away, blend over)");
                         // Vanilla's first-person hand returns by rising into view, rather than appearing.
                         Minecraft.getInstance().gameRenderer.itemInHandRenderer.itemUsed(InteractionHand.MAIN_HAND);
                     }
                 }
                 case STOP -> {
                     take();
-                    if (local) EquipmentOfArrakis.LOGGER.info("CutterRay pose stopped ({})", gone);
                 }
                 case NONE -> {
                     // The camera changed between first and third person: the other animation, blended in.
-                    if (state.drawing() && playing != null && !playing.equals(wanted(player)) && holds(player)) {
+                    if (state.drawing() && playing != null && !playing.equals(wanted(player)) && holding) {
                         state.restart();
                         if (play(player) && local) {
                             EquipmentOfArrakis.LOGGER.info("CutterRay pose switched to the {} animation",

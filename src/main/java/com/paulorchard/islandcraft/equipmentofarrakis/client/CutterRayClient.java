@@ -7,8 +7,9 @@ import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import java.util.function.BooleanSupplier;
 
 /**
- * The Cutter Ray on the client: the held pose (Player Animation Library) and Punchy stepping aside for it. Kept apart
- * from the rest so that PAL's classes are only loaded when PAL is there.
+ * The Cutter Ray on the client: how it is held (the game's crossbow pose, needing nothing), the beam, the tuning file,
+ * Punchy stepping aside, and the optional Player Animation Library pose, kept apart so that its classes are only
+ * loaded when the library is there.
  */
 final class CutterRayClient {
     private static final String PUNCHY_API = "punchy.api.PunchyApi";
@@ -16,13 +17,14 @@ final class CutterRayClient {
     private CutterRayClient() {}
 
     static void register(IEventBus modBus, IEventBus gameBus) {
-        if (!OtherMods.palPresent()) {
-            EquipmentOfArrakis.LOGGER.warn("Player Animation Library is missing: the Cutter Ray gets no held pose");
-            return;
+        CutterTuningLoader.register(modBus);
+        CutterHold.register(modBus, gameBus);
+        BeamRender.register(modBus, gameBus);
+        if (OtherMods.palPresent()) {
+            CutterPose.register(modBus, gameBus);
         }
-        CutterPose.register(modBus, gameBus);
         if (OtherMods.punchyPresent()) {
-            modBus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(() -> punchyStepsAside(CutterPose::onLocalPlayer)));
+            modBus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(() -> punchyStepsAside(CutterHold::posing)));
         }
     }
 

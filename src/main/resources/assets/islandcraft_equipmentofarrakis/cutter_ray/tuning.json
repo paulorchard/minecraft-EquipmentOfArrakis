@@ -1,0 +1,11 @@
+{
+  "pal_pose": false,
+  "first_person_hand": {
+    "translation": [-0.081864, -0.52, -0.72],
+    "rotation": [0, 10, 0],
+    "scale": [1, 1, 1]
+  },
+  "first_person_muzzle": { "right_down_forward": [0.20, 0.22, 0.55] },
+  "third_person_muzzle": { "right_up_forward": [0.30, 0.00, 0.85], "shoulder_drop": 0.30 },
+  "beam": { "thickness_px": 3, "impact_px": 6, "impact_lift": 0.01 }
+}
