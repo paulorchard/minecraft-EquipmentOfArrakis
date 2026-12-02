@@ -15,10 +15,19 @@ defaults (and one log line). The pack `resourcepacks/cutterraytune` in the test 
 | `first_person_muzzle.right_down_forward` | where the beam starts in first person, in the camera's frame, blocks |
 | `third_person_muzzle.right_up_forward` | where it starts in third person and for other players, in the body's frame from the shoulder; the look pitch turns the up and forward parts about the shoulder |
 | `third_person_muzzle.shoulder_drop` | the shoulder is this far below the eye |
-| `beam.thickness_px`, `impact_px`, `impact_lift` | beam thickness and impact square side in pixels; the lift off the face in blocks |
+| `beam.thickness_px`, `beam.colour` | the white core: thickness in pixels, colour `"#rrggbb"` (default 3, `#ffffff`) |
+| `beam.ramp_ticks` | ticks for the beam (core, glow and squares) to grow in and shrink out, client only; 0 is instant (default 2) |
+| `glow.thickness_px`, `glow.colour`, `glow.alpha` | the coloured box round the core: thickness, colour, opacity (default 9, `#ff6a2a`, 0.35). Only its back faces are drawn, behind the core, so the core stays white |
+| `glow.muzzle_glow_px` | side of a small glow cube at the muzzle; 0 is off (default) |
+| `impact.square_px`, `impact.square_lift` | the white square on the face hit: side in pixels, lift off the face in blocks (6, 0.01) |
+| `impact.glow_px`, `impact.glow_alpha`, `impact.glow_lift` | the glow round it, drawn as a frame so the white square is not covered: outer side in pixels, opacity, lift (16, 0.4, 0.02) |
 
-The beam's range is not here: it is `CutterRay.RANGE` (5). The device's orientation in the hand is the display block of
-`models/item/arrakis_cutter_ray.json` (the crossbow's numbers, copied), tunable there. `/arrakis_cutter debug on|off`
+The beam's range is not here: it is `CutterRay.RANGE` (5). Since 0.12.0 the box is 4 x 14 x 4 px with its long side along **Z** and the barrel towards -Z (north), so that with
+no rotation it lies along the arm, in line with it, barrel forward, in both views (the hand frame's -Z is forward along
+the arm; first person looks down -Z). The grip is 4.67 px from the rear, at the model centre. The lighter cap
+(#8a7aa8, 4.4 x 4.4 x 1.6 px) closes the barrel end inside the 14 px. The display block of
+`models/item/arrakis_cutter_ray.json` is therefore all zeros and scale 1 for both views; size and place in first person
+are the `first_person_hand` numbers in `tuning.json`. `/arrakis_cutter debug on|off`
 (operators) draws a red cube at the muzzle point, a yellow cube at the hit point and a line of text.
 
 What follows is the PAL pose (0.9.0, 0.10.0). It matters only with `pal_pose` on.

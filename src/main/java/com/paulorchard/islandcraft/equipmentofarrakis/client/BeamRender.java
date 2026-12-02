@@ -5,6 +5,7 @@ import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.paulorchard.islandcraft.equipmentofarrakis.EquipmentOfArrakis;
 import com.paulorchard.islandcraft.equipmentofarrakis.core.BeamGeometry;
 import com.paulorchard.islandcraft.equipmentofarrakis.core.BeamGeometry.V3;
+import com.paulorchard.islandcraft.equipmentofarrakis.core.BeamRamp;
 import com.paulorchard.islandcraft.equipmentofarrakis.core.CutterRay;
 import com.paulorchard.islandcraft.equipmentofarrakis.core.CutterTuning;
 import com.paulorchard.islandcraft.equipmentofarrakis.item.EquipmentItems;
@@ -31,7 +32,10 @@ import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
 import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
 import org.joml.Vector3fc;
 
+import java.util.HashMap;
 import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
 
 /**
  * The beam, drawn in the world for every player who is using the ray: a white square cuboid from a muzzle point placed
@@ -40,13 +44,14 @@ import java.util.Locale;
  * pass, so in first person the hand and the device, drawn after the level, are over it.
  */
 final class BeamRender {
-    private static final int WHITE = 0xFFFFFFFF;
     private static final int RED = 0xFFFF0000;
     private static final int YELLOW = 0xFFFFFF00;
 
     /** The debug view: markers at the muzzle and the hit, and a line of text. */
     private static boolean debug;
     private static String debugLine = "";
+    /** Per player: how much of its full thickness the beam has, stepped each client tick. */
+    private static final Map<UUID, BeamRamp> RAMPS = new HashMap<>();
 
     private BeamRender() {}
 
@@ -69,6 +74,22 @@ final class BeamRender {
 
     private static void tick(ClientTickEvent.Post event) {
         Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.level == null) {
+            RAMPS.clear();
+            return;
+        }
+        double ramp = CutterTuningLoader.get().rampTicks();
+        RAMPS.keySet().removeIf(id -> minecraft.level.getPlayerByUUID(id) == null);
+        for (AbstractClientPlayer player : minecraft.level.players()) {
+            boolean on = firing(player);
+            BeamRamp state = RAMPS.get(player.getUUID());
+            if (state == null) {
+                if (!on) continue;
+                state = new BeamRamp();
+                RAMPS.put(player.getUUID(), state);
+            }
+            state.tick(on, ramp);
+        }
         if (debug && minecraft.player != null && CutterHold.holds(minecraft.player) && !debugLine.isEmpty()) {
             minecraft.gui.setOverlayMessage(Component.literal(debugLine), false);
         }
@@ -83,6 +104,10 @@ final class BeamRender {
         if (player != Minecraft.getInstance().player) return true;
         ItemStack battery = EquipmentItems.worn(player, EquipmentItems.BATTERY_SLOT);
         return battery.getItem() instanceof ShieldBatteryItem cell && cell.charge(battery) > 0;
+    }
+
+    private static int argb(int rgb, double alpha) {
+        return ((int) Math.round(Math.max(0, Math.min(1, alpha)) * 255) << 24) | (rgb & 0xFFFFFF);
     }
 
     private static V3 v(Vec3 vec) {
@@ -102,7 +127,9 @@ final class BeamRender {
         for (AbstractClientPlayer player : minecraft.level.players()) {
             boolean local = player == minecraft.player;
             boolean markers = debug && local && CutterHold.holds(player) && CutterHold.goneReason(player) == null;
-            if (!firing(player) && !markers) continue;
+            BeamRamp ramp = RAMPS.get(player.getUUID());
+            double grown = ramp == null ? 0 : ramp.factor(partial);
+            if (grown <= 0 && !markers) continue;
 
             V3 eye = v(player.getEyePosition(partial));
             V3 look = v(player.getViewVector(partial));
@@ -127,13 +154,35 @@ final class BeamRender {
             Vec3 origin = camera.position();
             PoseStack pose = event.getPoseStack();
             SubmitNodeCollector out = event.getSubmitNodeCollector();
-            if (firing(player)) {
-                quads(out, pose, origin, BeamGeometry.beam(muzzle, far, tuning.beamPixels() / 16.0), WHITE);
-                if (hitBlock) {
+            if (grown > 0) {
+                int glow = argb(tuning.glowColour(), tuning.glowAlpha());
+                int impactGlow = argb(tuning.glowColour(), tuning.impactGlowAlpha());
+                int white = argb(tuning.coreColour(), 1);
+                V3 viewer = v(camera.position());
+                V3 tip = far;
+                if (!first) {
+                    // The third-person front camera sits on the aim line, inside the tube: stop short of it.
+                    tip = BeamGeometry.clipBeforeViewer(muzzle, far, viewer, tuning.glowPixels() / 32.0 + 0.15, 0.6);
+                }
+                // The glow first, as the shell behind the core, so that the white stays white; the core over it.
+                if (tuning.glowPixels() > 0) {
+                    quads(out, pose, origin, BeamGeometry.backFaces(
+                            BeamGeometry.beam(muzzle, tip, tuning.glowPixels() / 16.0 * grown), viewer), glow);
+                }
+                if (tuning.muzzleGlowPixels() > 0) {
+                    quads(out, pose, origin, BeamGeometry.cube(muzzle, tuning.muzzleGlowPixels() / 16.0 * grown), glow);
+                }
+                quads(out, pose, origin, BeamGeometry.beam(muzzle, tip, tuning.beamPixels() / 16.0 * grown), white);
+                if (hitBlock && tip == far) {
                     V3 normal = new V3(hit.getDirection().getStepX(), hit.getDirection().getStepY(),
                             hit.getDirection().getStepZ());
+                    if (tuning.impactGlowPixels() > 0) {
+                        // A frame round the white square, so that the glow never covers it.
+                        quads(out, pose, origin, BeamGeometry.ring(far, normal, tuning.impactGlowPixels() / 16.0 * grown,
+                                tuning.impactPixels() / 16.0 * grown, tuning.impactGlowLift()), impactGlow);
+                    }
                     quads(out, pose, origin, new V3[][] {BeamGeometry.impact(far, normal,
-                            tuning.impactPixels() / 16.0, tuning.impactLift())}, WHITE);
+                            tuning.impactPixels() / 16.0 * grown, tuning.impactLift())}, white);
                 }
             }
             if (markers) {

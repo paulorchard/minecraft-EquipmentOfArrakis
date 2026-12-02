@@ -57,6 +57,8 @@ public final class CutterTuningLoader {
         JsonObject first = object(json, "first_person_muzzle");
         JsonObject third = object(json, "third_person_muzzle");
         JsonObject beam = object(json, "beam");
+        JsonObject glow = object(json, "glow");
+        JsonObject impact = object(json, "impact");
         return new CutterTuning(
                 json.has("pal_pose") ? json.get("pal_pose").getAsBoolean() : d.palPose(),
                 triple(hand, "translation", d.handTranslation()),
@@ -66,8 +68,26 @@ public final class CutterTuningLoader {
                 triple(third, "right_up_forward", d.thirdMuzzle()),
                 number(third, "shoulder_drop", d.shoulderDrop()),
                 number(beam, "thickness_px", d.beamPixels()),
-                number(beam, "impact_px", d.impactPixels()),
-                number(beam, "impact_lift", d.impactLift()));
+                colour(beam, "colour", d.coreColour()),
+                number(glow, "thickness_px", d.glowPixels()),
+                colour(glow, "colour", d.glowColour()),
+                number(glow, "alpha", d.glowAlpha()),
+                number(beam, "ramp_ticks", d.rampTicks()),
+                number(impact, "square_px", d.impactPixels()),
+                number(impact, "square_lift", d.impactLift()),
+                number(impact, "glow_px", d.impactGlowPixels()),
+                number(impact, "glow_alpha", d.impactGlowAlpha()),
+                number(impact, "glow_lift", d.impactGlowLift()),
+                number(glow, "muzzle_glow_px", d.muzzleGlowPixels()));
+    }
+
+    /** "#rrggbb" (or "rrggbb"), or a number. */
+    private static int colour(JsonObject json, String key, int fallback) {
+        if (!json.has(key)) return fallback;
+        var element = json.get(key);
+        if (element.getAsJsonPrimitive().isNumber()) return element.getAsInt() & 0xFFFFFF;
+        String text = element.getAsString().trim();
+        return Integer.parseInt(text.startsWith("#") ? text.substring(1) : text, 16) & 0xFFFFFF;
     }
 
     private static JsonObject object(JsonObject json, String key) {

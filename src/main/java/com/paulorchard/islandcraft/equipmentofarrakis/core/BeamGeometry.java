@@ -79,4 +79,69 @@ public final class BeamGeometry {
         V3 c = hit.add(n.mul(lift));
         return new V3[] {c.add(u).add(v), c.sub(u).add(v), c.sub(u).sub(v), c.add(u).sub(v)};
     }
+
+    /**
+     * The faces turned away from the viewer: for a glow around a core, drawn first, they sit behind the core and never
+     * tint it. A face is turned away when its outward normal (outward from the box's centre) points from the viewer.
+     */
+    public static V3[][] backFaces(V3[][] faces, V3 viewer) {
+        V3 sum = new V3(0, 0, 0);
+        int n = 0;
+        for (V3[] face : faces) {
+            for (V3 p : face) {
+                sum = sum.add(p);
+                n++;
+            }
+        }
+        V3 centre = sum.mul(1.0 / n);
+        java.util.List<V3[]> kept = new java.util.ArrayList<>();
+        for (V3[] face : faces) {
+            V3 middle = new V3(0, 0, 0);
+            for (V3 p : face) middle = middle.add(p);
+            middle = middle.mul(1.0 / face.length);
+            V3 normal = face[1].sub(face[0]).cross(face[3].sub(face[0]));
+            if (normal.dot(middle.sub(centre)) < 0) normal = normal.mul(-1);
+            if (normal.dot(viewer.sub(middle)) <= 0) kept.add(face);
+        }
+        return kept.toArray(new V3[0][]);
+    }
+
+    /** A square frame on the face: the impact glow with the white square's place left open, so it never tints it. */
+    public static V3[][] ring(V3 hit, V3 normal, double outer, double inner, double lift) {
+        V3 n = normal.unit();
+        V3 reference = Math.abs(n.y()) > 0.99 ? new V3(1, 0, 0) : new V3(0, 1, 0);
+        V3 u = n.cross(reference).unit();
+        V3 v = n.cross(u).unit();
+        V3 c = hit.add(n.mul(lift));
+        double o = outer / 2;
+        double i = inner / 2;
+        V3[][] quads = new V3[4][];
+        for (int k = 0; k < 4; k++) {
+            double su = k == 0 ? 1 : k == 2 ? -1 : 0;
+            double sv = k == 1 ? 1 : k == 3 ? -1 : 0;
+            V3 side = u.mul(su).add(v.mul(sv));
+            V3 along = u.mul(sv != 0 ? 1 : 0).add(v.mul(su != 0 ? 1 : 0));
+            quads[k] = new V3[] {
+                c.add(side.mul(o)).add(along.mul(o)), c.add(side.mul(o)).sub(along.mul(o)),
+                c.add(side.mul(i)).sub(along.mul(i)), c.add(side.mul(i)).add(along.mul(i))};
+        }
+        return quads;
+    }
+
+    /**
+     * A viewer on the beam's own line (the third-person front camera is always on the aim line) would be inside the
+     * tube: the far end is pulled back to {@code margin} before the viewer. Otherwise the far end as it was.
+     */
+    public static V3 clipBeforeViewer(V3 from, V3 to, V3 viewer, double radius, double margin) {
+        V3 d = to.sub(from);
+        double length = d.length();
+        if (length == 0) return to;
+        V3 axis = d.mul(1 / length);
+        V3 w = viewer.sub(from);
+        double t = w.dot(axis);
+        if (t <= 0 || t >= length) return to;
+        double lateral = w.sub(axis.mul(t)).length();
+        if (lateral >= radius) return to;
+        return from.add(axis.mul(Math.max(0, t - margin)));
+    }
 }
