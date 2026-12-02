@@ -90,7 +90,7 @@ class BeamLookTest {
         assertEquals(16, d.impactGlowPixels());
         assertEquals(0.4, d.impactGlowAlpha());
         assertEquals(0, d.muzzleGlowPixels());
-        assertFalse(d.palPose());
+        assertTrue(d.palPose());
     }
 
     @Test

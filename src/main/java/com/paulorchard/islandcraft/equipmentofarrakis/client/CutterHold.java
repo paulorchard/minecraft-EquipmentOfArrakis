@@ -37,6 +37,11 @@ final class CutterHold {
         return posing;
     }
 
+    /** The Player Animation Library pose is the pose: the game's crossbow pose stays out of it. */
+    static boolean palPose() {
+        return OtherMods.palPresent() && CutterTuningLoader.get().palPose();
+    }
+
     static boolean holds(Player player) {
         return player.getMainHandItem().is(EquipmentItems.CUTTER_RAY.get());
     }
@@ -98,7 +103,8 @@ final class CutterHold {
                 hookLogged = true;
                 EquipmentOfArrakis.LOGGER.info("CutterRay arm-pose hook asked for the local player ({})", hand);
             }
-            if (hand != InteractionHand.MAIN_HAND || !(entity instanceof Player player) || goneReason(player) != null) {
+            if (palPose() || hand != InteractionHand.MAIN_HAND || !(entity instanceof Player player)
+                    || goneReason(player) != null) {
                 return null;
             }
             return HumanoidModel.ArmPose.CROSSBOW_HOLD;
@@ -112,7 +118,7 @@ final class CutterHold {
         @Override
         public boolean applyForgeHandTransform(PoseStack pose, LocalPlayer player, HumanoidArm arm, ItemStack stack,
                 float partialTick, float inverseArmHeight, float swing) {
-            if (arm != player.getMainArm() || !holds(player) || goneReason(player) != null) return false;
+            if (palPose() || arm != player.getMainArm() || !holds(player) || goneReason(player) != null) return false;
             CutterTuning tuning = CutterTuningLoader.get();
             int side = arm == HumanoidArm.RIGHT ? 1 : -1;
             double[] t = tuning.handTranslation();

@@ -6,21 +6,21 @@
   },
   "elements": [
     {
-      "name": "body: 4 x 14 x 4, long side along Z, barrel towards -Z (north); the grip is 4.67 from the rear, at the model centre (8, 8, 8); no north face, the cap closes that end",
-      "from": [6, 6, -1.33],
-      "to": [10, 10, 12.67],
+      "name": "body: 4 x 14 x 4, long side along Y as in 0.10.0 (the PAL pose is tuned for it); the barrel end is the top; no up face, the cap closes it",
+      "from": [6, 3.33, 6],
+      "to": [10, 17.33, 10],
       "faces": {
+        "north": {"uv": [0, 0, 16, 16], "texture": "#body"},
         "south": {"uv": [0, 0, 16, 16], "texture": "#body"},
         "east": {"uv": [0, 0, 16, 16], "texture": "#body"},
         "west": {"uv": [0, 0, 16, 16], "texture": "#body"},
-        "up": {"uv": [0, 0, 16, 16], "texture": "#body"},
         "down": {"uv": [0, 0, 16, 16], "texture": "#body"}
       }
     },
     {
-      "name": "cap: the lighter plate on the barrel end, 4.4 x 4.4 x 1.6, inside the 14 px length",
-      "from": [5.8, 5.8, -1.33],
-      "to": [10.2, 10.2, 0.27],
+      "name": "cap: the lighter plate on the barrel end, 4.4 x 1.6 x 4.4, inside the 14 px length; the beam starts at the middle of its top face (client/item/CutterBeam BARREL_END)",
+      "from": [5.8, 15.73, 5.8],
+      "to": [10.2, 17.33, 10.2],
       "faces": {
         "north": {"uv": [0, 0, 16, 16], "texture": "#cap"},
         "south": {"uv": [0, 0, 16, 16], "texture": "#cap"},
@@ -32,12 +32,8 @@
     }
   ],
   "display": {
-    "thirdperson_righthand": {"rotation": [0, 0, 0], "translation": [0, 0, 0], "scale": [1, 1, 1]},
-    "thirdperson_lefthand": {"rotation": [0, 0, 0], "translation": [0, 0, 0], "scale": [1, 1, 1]},
-    "firstperson_righthand": {"rotation": [0, 0, 0], "translation": [0, 0, 0], "scale": [1, 1, 1]},
-    "firstperson_lefthand": {"rotation": [0, 0, 0], "translation": [0, 0, 0], "scale": [1, 1, 1]},
-    "gui": {"rotation": [25, 145, 0], "scale": [0.9, 0.9, 0.9]},
+    "gui": {"rotation": [30, 225, 45], "scale": [0.9, 0.9, 0.9]},
     "ground": {"scale": [0.6, 0.6, 0.6]},
-    "fixed": {"rotation": [0, 90, 0], "scale": [0.8, 0.8, 0.8]}
+    "fixed": {"rotation": [0, 0, 45], "scale": [0.8, 0.8, 0.8]}
   }
 }

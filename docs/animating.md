@@ -1,5 +1,19 @@
 # The Cutter Ray's held pose
 
+## Since 0.13.0: the PAL pose is the base again, and the beam is drawn with the device
+
+`pal_pose` in `cutter_ray/tuning.json` is now **true** by default: the pose is the two animation files described
+below (0.10.0), and the game's crossbow pose is only the fallback when it is false. The model is again long along
+**Y** (the barrel end is the top, with the lighter cap), as the animation files expect.
+
+The beam is no longer placed from the camera with offsets. It is a layer of the held device's own model
+(`client/item/CutterBeam`): it starts at the middle of the cap, wherever the pose, the camera, the field of view and
+the view bobbing have put the device, and ends at the point the holder's look ray meets a block (5 blocks out in the
+air otherwise). There are **no muzzle offsets** any more: `first_person_muzzle` and `third_person_muzzle` are gone
+from the file and ignored if present. To move where the beam starts, move the device (the animation files) or the
+cap (the model and `BARREL_END`). The white square and its glow stay in the world, on the face that is hit.
+`/arrakis_cutter debug on` puts a red cube on the beam's start and a yellow one on the hit.
+
 ## Since 0.11.0: the game's crossbow is the base, and the PAL pose is a switch
 
 The held look is now the vanilla **charged crossbow** pose (`HumanoidModel.ArmPose.CROSSBOW_HOLD`, given by the item's
@@ -12,9 +26,6 @@ defaults (and one log line). The pack `resourcepacks/cutterraytune` in the test 
 |---|---|
 | `pal_pose` | **the PAL switch**, default `false`. Off: the PAL layer never plays and the vanilla pose is the whole pose. On: the 0.10.0 PAL pose and its first-person animation play, as described below |
 | `first_person_hand.translation / rotation / scale` | the hand transform in first person: translation in blocks (x mirrored for a left hand), rotation in degrees, scale. Defaults are the crossbow's: (-0.081864, -0.52, -0.72), 10 degrees of y |
-| `first_person_muzzle.right_down_forward` | where the beam starts in first person, in the camera's frame, blocks |
-| `third_person_muzzle.right_up_forward` | where it starts in third person and for other players, in the body's frame from the shoulder; the look pitch turns the up and forward parts about the shoulder |
-| `third_person_muzzle.shoulder_drop` | the shoulder is this far below the eye |
 | `beam.thickness_px`, `beam.colour` | the white core: thickness in pixels, colour `"#rrggbb"` (default 3, `#ffffff`) |
 | `beam.ramp_ticks` | ticks for the beam (core, glow and squares) to grow in and shrink out, client only; 0 is instant (default 2) |
 | `glow.thickness_px`, `glow.colour`, `glow.alpha` | the coloured box round the core: thickness, colour, opacity (default 9, `#ff6a2a`, 0.35). Only its back faces are drawn, behind the core, so the core stays white |

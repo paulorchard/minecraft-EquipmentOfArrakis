@@ -5,13 +5,10 @@ package com.paulorchard.islandcraft.equipmentofarrakis.core;
  * {@code cutter_ray/tuning.json}). These are the compiled defaults, used when the file is missing or broken.
  * Blocks unless said otherwise; colours are 0xRRGGBB; no game types.
  *
- * @param palPose            the Player Animation Library pose is on (the crossbow pose is the base, so default off)
- * @param handTranslation    first-person hand: x (mirrored for a left hand), y, z
+ * @param palPose            the Player Animation Library pose is on (the base since 0.13.0); off is the game's crossbow pose
+ * @param handTranslation    first-person hand with the PAL pose off: x (mirrored for a left hand), y, z
  * @param handRotation       degrees about x, y and z (y and z mirrored for a left hand)
  * @param handScale          scale
- * @param firstMuzzle        first-person muzzle from the camera: right, down, forward
- * @param thirdMuzzle        third-person muzzle in the body frame from the shoulder: right, up, forward
- * @param shoulderDrop       the shoulder is this far below the eye
  * @param beamPixels         the white core's thickness, in pixels (sixteenths of a block)
  * @param coreColour         the core's colour
  * @param glowPixels         the coloured glow box's thickness, in pixels
@@ -26,13 +23,12 @@ package com.paulorchard.islandcraft.equipmentofarrakis.core;
  * @param muzzleGlowPixels   side of the small glow cube at the muzzle, in pixels; 0 is off
  */
 public record CutterTuning(boolean palPose, double[] handTranslation, double[] handRotation, double[] handScale,
-        double[] firstMuzzle, double[] thirdMuzzle, double shoulderDrop, double beamPixels, int coreColour,
+        double beamPixels, int coreColour,
         double glowPixels, int glowColour, double glowAlpha, double rampTicks, double impactPixels,
         double impactLift, double impactGlowPixels, double impactGlowAlpha, double impactGlowLift,
         double muzzleGlowPixels) {
-    /** The defaults; the hand and muzzle numbers are those of the box turned along the arm (see docs/animating.md). */
-    public static final CutterTuning DEFAULTS = new CutterTuning(false,
-            new double[] {0.12, -0.32, -0.80}, new double[] {8, 14, 0}, new double[] {0.65, 0.65, 0.65},
-            new double[] {0.028, 0.269, 1.164}, new double[] {0.02, 0.00, 1.18}, 0.25,
+    /** The defaults. The hand numbers are the vanilla charged crossbow's, and only matter with the PAL pose off. */
+    public static final CutterTuning DEFAULTS = new CutterTuning(true,
+            new double[] {-0.081864, -0.52, -0.72}, new double[] {0, 10, 0}, new double[] {1, 1, 1},
             CutterRay.BEAM_PIXELS, CutterRay.BEAM_COLOUR, 9, 0xFF6A2A, 0.35, 2, 6, 0.01, 16, 0.4, 0.02, 0);
 }

@@ -1,12 +1,10 @@
 {
-  "pal_pose": false,
+  "pal_pose": true,
   "first_person_hand": {
-    "translation": [0.12, -0.32, -0.80],
-    "rotation": [8, 14, 0],
-    "scale": [0.65, 0.65, 0.65]
+    "translation": [-0.081864, -0.52, -0.72],
+    "rotation": [0, 10, 0],
+    "scale": [1, 1, 1]
   },
-  "first_person_muzzle": { "right_down_forward": [0.028, 0.269, 1.164] },
-  "third_person_muzzle": { "right_up_forward": [0.02, 0.00, 1.18], "shoulder_drop": 0.25 },
   "beam": { "thickness_px": 3, "colour": "#ffffff", "ramp_ticks": 2 },
   "glow": { "thickness_px": 9, "colour": "#ff6a2a", "alpha": 0.35, "muzzle_glow_px": 0 },
   "impact": { "square_px": 6, "square_lift": 0.01, "glow_px": 16, "glow_alpha": 0.4, "glow_lift": 0.02 }

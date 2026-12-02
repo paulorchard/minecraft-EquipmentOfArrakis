@@ -54,8 +54,6 @@ public final class CutterTuningLoader {
     private static CutterTuning parse(JsonObject json) {
         CutterTuning d = CutterTuning.DEFAULTS;
         JsonObject hand = object(json, "first_person_hand");
-        JsonObject first = object(json, "first_person_muzzle");
-        JsonObject third = object(json, "third_person_muzzle");
         JsonObject beam = object(json, "beam");
         JsonObject glow = object(json, "glow");
         JsonObject impact = object(json, "impact");
@@ -64,9 +62,6 @@ public final class CutterTuningLoader {
                 triple(hand, "translation", d.handTranslation()),
                 triple(hand, "rotation", d.handRotation()),
                 triple(hand, "scale", d.handScale()),
-                triple(first, "right_down_forward", d.firstMuzzle()),
-                triple(third, "right_up_forward", d.thirdMuzzle()),
-                number(third, "shoulder_drop", d.shoulderDrop()),
                 number(beam, "thickness_px", d.beamPixels()),
                 colour(beam, "colour", d.coreColour()),
                 number(glow, "thickness_px", d.glowPixels()),
