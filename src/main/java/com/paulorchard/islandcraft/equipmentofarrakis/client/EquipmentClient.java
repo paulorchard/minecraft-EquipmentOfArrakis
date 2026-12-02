@@ -2,6 +2,7 @@ package com.paulorchard.islandcraft.equipmentofarrakis.client;
 
 import com.paulorchard.islandcraft.equipmentofarrakis.EquipmentOfArrakis;
 import com.paulorchard.islandcraft.equipmentofarrakis.client.body.BodyShimmer;
+import com.paulorchard.islandcraft.equipmentofarrakis.client.item.CutterBeam;
 import com.paulorchard.islandcraft.equipmentofarrakis.client.item.ItemShimmer;
 import com.paulorchard.islandcraft.equipmentofarrakis.client.shimmer.ShieldShimmer;
 import com.paulorchard.islandcraft.equipmentofarrakis.client.worm.WormAttack;
@@ -28,6 +29,7 @@ public final class EquipmentClient {
         PowerNumber.register(modBus);
         ShieldShimmer.register(modBus, NeoForge.EVENT_BUS);
         ItemShimmer.register(modBus);
+        CutterBeam.register(modBus);
         BodyShimmer.register(modBus, NeoForge.EVENT_BUS);
         WormAttack.register(modBus, NeoForge.EVENT_BUS);
     }

@@ -85,4 +85,19 @@ class HeldPoseTest {
         pose.tick(FREE);
         assertEquals(Action.STOP, pose.tick(GONE));
     }
+
+    @Test
+    void aSwitchedAnimationBlendsInAgain() {
+        HeldPose pose = new HeldPose();
+        pose.restart();
+        assertFalse(pose.drawing(), "nothing is playing, nothing to restart");
+        pose.tick(HOLD);
+        for (int i = 0; i < 5; i++) pose.tick(HOLD);
+        assertEquals(1, pose.weight(0), 1e-6);
+        pose.restart();
+        assertTrue(pose.drawing());
+        assertEquals(0, pose.weight(0), 1e-6);
+        pose.tick(HOLD);
+        assertEquals(1f / HeldPose.BLEND_TICKS, pose.weight(0), 1e-6);
+    }
 }

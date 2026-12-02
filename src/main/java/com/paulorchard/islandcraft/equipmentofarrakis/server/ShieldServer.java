@@ -101,6 +101,11 @@ public final class ShieldServer {
     public static void toggle(ServerPlayer player) {
         if (!player.isAlive()) return;
         Shield shield = shield(player);
+        // The ray is firing: the shield stays off until it is let go.
+        if (shield.rules.mode() == ShieldRules.Mode.OFF && CutterRayServer.firing(player)) {
+            refuse(player, ShieldRules.Refusal.FIRING);
+            return;
+        }
         ShieldRules.Refusal refusal = shield.rules.toggle(now(player), look(shield), "key");
         if (refusal != null) refuse(player, refusal);
     }

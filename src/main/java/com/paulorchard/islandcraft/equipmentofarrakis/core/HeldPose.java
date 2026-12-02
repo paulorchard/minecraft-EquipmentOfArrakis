@@ -70,6 +70,11 @@ public final class HeldPose {
         phase = Phase.IDLE;
     }
 
+    /** Another animation took the place of the one playing: blend it in from the normal pose, as at the start. */
+    public void restart() {
+        if (phase != Phase.IDLE) enter(Phase.UP, 0);
+    }
+
     /** Whether the animation is on the player at all, the blend back included. */
     public boolean drawing() {
         return phase != Phase.IDLE;

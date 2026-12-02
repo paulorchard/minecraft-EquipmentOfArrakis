@@ -1,35 +1,40 @@
 # The Cutter Ray's held pose
 
-Since 0.9.0. The pose is one animation, played by **Player Animation Library** (PAL, by ZigyTheBird) on everyone who holds
-the Cutter Ray in the main hand. Every client needs PAL 1.2.10 or newer; a dedicated server does not. The method is the
-same as in Weapons of Arrakis's `docs/animating.md`; the rig is the same.
+Since 0.9.0, extended in 0.10.0. The pose is played by **Player Animation Library** (PAL, by ZigyTheBird) on everyone who
+holds the Cutter Ray in the main hand. Every client needs PAL 1.2.10 or newer; a dedicated server does not. The method is
+the same as in Weapons of Arrakis's `docs/animating.md`; the rig is the same.
 
 | Animation name | File | Plays |
 |---|---|---|
-| `cutter_ray_hold` | `assets/islandcraft_equipmentofarrakis/player_animations/cutter_ray_hold.json` | looped on its last frame (**Hold On Last Frame**) for as long as the item is in the main hand |
+| `cutter_ray_hold` | `assets/islandcraft_equipmentofarrakis/player_animations/cutter_ray_hold.json` | for every player, in every view, except the local player's own first-person camera |
+| `cutter_ray_hold_first_person` | `assets/islandcraft_equipmentofarrakis/player_animations/cutter_ray_hold_first_person.json` | only for the local player, while their camera is in first person |
 
-In the repository the file is under `src/main/resources/`. The **animation name** is what the game looks for; the file
-name is free, but a resource pack replaces the mod's file only when its path and file name match.
+Both are looped on their last frame (**Hold On Last Frame**) for as long as the item is in the main hand. In the repository
+the files are under `src/main/resources/`. The **animation name** is what the game looks for; the file name is free, but a
+resource pack replaces the mod's file only when its path and file name match.
 
-Every number of the pose is in that file. Nothing is set in code. (The code only decides when the pose is on, and
-blends it in and out over 3 ticks.)
+Other players always see `cutter_ray_hold`, whatever your camera does. The two files differ only in the left arm: in first
+person the left hand is placed for the camera, in third person for the body.
+
+**Every number of the pose is in those two files.** Nothing is set in code. (The code decides when the pose is on, which of
+the two shows, blends it in over 3 ticks, and turns the arms with the look angle; and one number is in code, see
+"First-person view shift".)
 
 ## Bones keyed
 
-| Bone | What it does here |
-|---|---|
-| `right_arm` | the grip arm, swung forward to the hip and a little across the body |
-| `right_item` | the device in the right hand: tips the barrel down from where the arm points it |
-| `left_arm` | the supporting arm, reaching forward to the front of the device |
+| Bone | Keys | What it does here |
+|---|---|---|
+| `right_arm` | rotation | the grip arm, at the hip |
+| `right_item` | rotation, position | the device in the right hand |
+| `left_arm` | rotation, position, **scale** | the supporting arm, reaching to the barrel; stretched 1.2 on Y so that the hand arrives |
 
 Not keyed, so left alone: `head`, `body`, the legs. A keyed bone stops doing its normal thing: a keyed `head` would no
-longer look where you look, keyed legs would no longer walk.
-
-Left-handed players get a mirror image automatically (the device is then in the left hand).
+longer look where you look, keyed legs would no longer walk. Left-handed players get a mirror image automatically (the
+device is then in the left hand).
 
 ## What the numbers do
 
-As for Weapons' sword arm. Rotations are in degrees. On `right_arm`:
+Rotations are in degrees, positions in pixels (sixteenths of a block), as in Blockbench. On `right_arm`:
 
 | Value | Positive does |
 |---|---|
@@ -37,68 +42,102 @@ As for Weapons' sword arm. Rotations are in degrees. On `right_arm`:
 | Y | turns outward; negative reaches across the body |
 | Z | lifts away from the body, sideways |
 
-On `right_item`: X tips the barrel down (negative tips it up), Y turns it outward, Z rolls it.
-`left_arm` is the mirror of the right: **positive Y reaches across the body**, negative Z lifts it away.
+On `right_item`: X tips the barrel down (negative tips it up), Y turns it outward, Z rolls it. `left_arm` is the mirror of
+the right: **positive Y reaches across the body**, negative Z lifts it away.
 
-The shipped pose (a first guess, to be tuned): `right_arm` -42, -28, 0; `right_item` 52, 25, 0; `left_arm` -62, 24, -4.
+**Position and scale are honoured** (checked in the library's code and in the running game, see the 0.10.0 report): on an
+arm, position moves the arm's pivot and scale stretches the arm about its pivot; on `right_item`, position moves the
+device in the hand and scale scales it. Position axes follow the library, which is not always the Blockbench picture: a
+position's Y is up, and the previs's reading of the X of position was already known to be negated. If a hand sits wrong in
+the game, look at the sign of the axis first.
 
 Some things the numbers cannot do:
 
 - A Minecraft arm is one stiff piece: there is no elbow. "Forearm forward at the hip" means the whole arm swung forward
-  and down.
-- An arm is about 10 pixels long. Both hands have to be within that reach of their own shoulders, so at the hip they end
-  up close together and the device extends forward from them.
+  and down. Stretching it (scale Y 1.2) is how the left hand reaches the barrel.
 - **One trap.** The library turns `right_item` in a different order from the usual one. While only one of Y or Z is
-  non-zero, Blockbench and the game agree. With both, expect them to differ and trust the game.
+  non-zero, Blockbench and the game agree. With both, expect them to differ and trust the game. (The shipped
+  `right_item` has both.)
 
-The item itself is a plain box (`models/item/arrakis_cutter_ray.json`): about 4 pixels thick and 14 long. Its long side
-points along the barrel, away from the fist; the fist holds it a third of the way from the rear.
+The item itself is a plain box (`models/item/arrakis_cutter_ray.json`): 4 pixels thick and 14 long. Its long side points
+along the barrel, away from the fist, which holds it 4.67 pixels from the rear end (9.33 ahead of the hand). With
+`right_item` at zero rotation the long side points straight forward.
 
 ## 1. Install, rig, pose
 
-Same as Weapons: Blockbench (<https://www.blockbench.net>) with the **GeckoLib Animation Utils** plugin, and the rig
+Blockbench (<https://www.blockbench.net>) with the **GeckoLib Animation Utils** plugin, and the rig
 <https://github.com/KosmX/emotes/blob/dev/blender/model_item.bbmodel>. It belongs to the Emotecraft project and is
 **GPL-3.0**: use it to pose with, and never add it to this repository. The player faces **north (-Z)**, its right arm is
 on **+X**, and the plate in `right_item` stands for the device.
 
-In Blockbench the animation is named `cutter_ray_hold`, **Loop mode: Hold On Last Frame**. The shipped file is 0.05 s with
-the same key at 0.0 and 0.05. You may add motion, but the mod blends the pose in and out only by weight, over 3 ticks.
+In Blockbench each animation has the name in the table, **Loop mode: Hold On Last Frame**. The shipped files are 0.05 s long
+with the same key at 0.0 and 0.05. You may add motion, but the mod blends the pose in and out only by weight, over 3 ticks.
 
-## 2. First person
+## 2. Follows the look angle
 
-First person shows what the animation shows, drawn from the third-person model: both arms, the device in the main hand
-and the chest armour, following the camera. PAL's `FirstPersonConfiguration` has an option for each arm, and the mod
-turns on both (`setShowRightArm`, `setShowLeftArm`). The off-hand item is hidden in first person while the pose is on.
+The pose is drawn for a body that looks straight ahead, and turns with the look angle:
 
-At the hip the device is low in the picture: look down a little to see it. The same file is used for first and third
-person, so a pose raised for first person is raised for third.
+- **Third person (F5, and other players):** the mod turns both arms about the line through the shoulders by the look pitch
+  (positions as well as rotations, so the arms, the device and the beam turn as one). It is applied after the animation,
+  outermost, to `right_arm` and `left_arm` only; the device follows its arm. Looking up or down 30° keeps the left hand on
+  the barrel because the whole arrangement turns rigidly.
+- **First person:** PAL's own camera-following mode (`setFirstPersonFollowsCamera`) turns the whole model about the eye with
+  the camera, so the arms already follow. The mod does not turn them again. (About the eye rather than about the shoulders:
+  the difference is a small shift of the hands, about 2 pixels at 30°.)
 
-## 3. Try a change in the running game, without rebuilding
+## 3. First person
 
-The instance has a pack for this: `resourcepacks/cutterraytune` holds a copy of the file at the same path:
+First person shows what the animation shows, drawn from the third-person model: both arms, the device in the main hand and
+the chest armour, following the camera. PAL's `FirstPersonConfiguration` has an option for each arm, and the mod turns on
+both (`setShowRightArm`, `setShowLeftArm`). The off-hand item is hidden in first person while the pose is on.
+
+**Which animation:** while the local player's camera is in first person, `cutter_ray_hold_first_person` plays; in F5 views,
+`cutter_ray_hold`. When the camera changes, the pose restarts with the other animation and blends in again over 3 ticks.
+
+### First-person view shift
+
+PAL shifts the model in the first-person view by one number, the position of the `body` bone (its
+`FirstPersonOffsetModifier` does exactly this, with a default of 1.92). The **unit is pixels, sixteenths of a block**, the
+unit of every bone position in the library. A positive value moves the model **up** (seen in the game: at 0 the arms are below the frame, at +4 they stand well up over the hotbar): the arms and the device come up into the view. The mod keeps its value in one place: `CutterPose.firstPersonOffset`, in
+`src/main/java/com/paulorchard/islandcraft/equipmentofarrakis/client/CutterPose.java`. The shipped value is 2. (It is the only pose number outside the animation files, because a `body` key in the first-person animation would
+need the owner to edit the shared file; it can be moved there later.)
+
+## 4. Try a change in the running game, without rebuilding
+
+The instance has a pack for this: `resourcepacks/cutterraytune` holds both files at the same paths:
 
 ```
 resourcepacks/cutterraytune/
   pack.mcmeta
   assets/islandcraft_equipmentofarrakis/player_animations/cutter_ray_hold.json
+  assets/islandcraft_equipmentofarrakis/player_animations/cutter_ray_hold_first_person.json
 ```
 
 1. **Options → Resource Packs**, put `cutterraytune` on, and **above** any other pack that animates the player.
-2. Edit the file (or export over it from Blockbench), then press **F3 + T**.
-3. The animation is looked up each time the pose starts, so put the Cutter Ray away (change slot) and take it out again.
+2. Edit a file (or export over it from Blockbench), then press **F3 + T**.
+3. The animation is looked up each time the pose starts or the camera switches, so put the Cutter Ray away (change slot)
+   and take it out again, or press F5.
 
 **When you are done, turn the pack off.** A pack left on keeps overriding the mod. If nothing animates, search
 `logs/latest.log` for `failed to load animation` (a typing mistake in the JSON) or `No animation` (the name is wrong).
 
-## 4. Keep it
+**Careful with extra files in the pack.** The pack folder may also hold other files in `player_animations/` (for example a
+Blockbench export such as `arrakis_cutter_ray.animation.json`). If one of them defines an animation with the same name
+(`cutter_ray_hold`), two files then claim the name, and which one the game uses is the library's choice, not yours. Keep
+one file per name.
 
-Copy the finished file over `src/main/resources/assets/islandcraft_equipmentofarrakis/player_animations/cutter_ray_hold.json`
+## 5. Keep it
+
+Copy the finished files over the two files in `src/main/resources/assets/islandcraft_equipmentofarrakis/player_animations/`
 and build the mod.
 
 ## What else decides the look
 
 - **Punchy** steps aside while the pose is on (through Punchy's public API; see `docs/reports/09-...`).
-- **Left click** does nothing and does not swing, so the pose stays as drawn. Right click has no use.
-- **The shield shimmer** covers the device and the arms as it covers any held item and PAL-drawn arm.
-- **A worm's death view** hides the gear and takes the pose off.
+- **Left click** does nothing and does not swing, so the pose stays as drawn. **Right click, held, fires** the ray (see
+  `docs/reports/10-...`): it has no use animation, so the pose does not change.
+- **The beam** is a layer of the device's own model, so it follows the pose; it is not part of either animation.
+- **The shield shimmer** covers the device and the arms as it covers any held item and PAL-drawn arm. The shield is off
+  while firing.
+- **A worm's death view** hides the gear and takes the pose and the beam off.
 - **Other animation mods** (for example Not Enough Animations) and animation resource packs can pose the same arms.

@@ -40,9 +40,19 @@ public final class EquipmentItems {
     public static final DeferredHolder<Item, ShieldBatteryItem> BATTERY =
             item("arrakis_shield_battery", properties -> new ShieldBatteryItem(properties, BatterySpec.SHIELD_BATTERY));
 
-    public static final DeferredHolder<Item, Item> CUTTER_RAY = item("arrakis_cutter_ray", Item::new);
+    public static final DeferredHolder<Item, CutterRayItem> CUTTER_RAY =
+            item("arrakis_cutter_ray", CutterRayItem::new);
 
     private EquipmentItems() {}
+
+    /** What is worn in the first place of one of our slots, on either side. */
+    public static net.minecraft.world.item.ItemStack worn(net.minecraft.world.entity.player.Player player, String slot) {
+        return top.theillusivec4.curios.api.CuriosApi.getCuriosInventory(player)
+                .flatMap(inventory -> inventory.getStacksHandler(slot))
+                .map(handler -> handler.getSlots() > 0 ? handler.getStacks().getStackInSlot(0)
+                        : net.minecraft.world.item.ItemStack.EMPTY)
+                .orElse(net.minecraft.world.item.ItemStack.EMPTY);
+    }
 
     private static <T extends Item> DeferredHolder<Item, T> item(String name, Function<Item.Properties, T> make) {
         return ITEMS.register(name, (Identifier id) -> make.apply(

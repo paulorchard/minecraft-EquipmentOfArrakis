@@ -16,7 +16,7 @@ public final class ShieldRules {
     /** WAITING is shattered and coming back by itself once the battery is full. */
     public enum Mode { OFF, UP, WAITING }
 
-    public enum Refusal { SPECTATOR, NO_SHIELD, NO_BATTERY, HELD, NOT_FULL, WAITING, ALREADY_ON }
+    public enum Refusal { SPECTATOR, NO_SHIELD, NO_BATTERY, HELD, NOT_FULL, WAITING, ALREADY_ON, FIRING }
 
     /**
      * The wearer at this moment.
@@ -96,6 +96,14 @@ public final class ShieldRules {
 
     /** Takes power as a hit would. False with no battery worn. */
     public boolean drain(long now, int amount, Wearer wearer, String by) {
+        return drain(now, amount, wearer, by, false);
+    }
+
+    /**
+     * Takes power. A steady drain (the Cutter Ray's) is {@code quiet}: with the shield not up it is not reported at all,
+     * for it would be a line every few ticks.
+     */
+    public boolean drain(long now, int amount, Wearer wearer, String by, boolean quiet) {
         update(now, wearer);
         Battery battery = wearer.battery();
         if (battery == null) return false;
@@ -106,7 +114,7 @@ public final class ShieldRules {
         String reason = by + ": " + before + " -> " + after;
         if (mode == Mode.UP && after == 0) shatter(now, wearer, reason);
         else if (mode == Mode.UP && dropped(now) == 0) listener.changed(ShieldSignal.HIT, mode, mode, 0, reason);
-        else listener.changed(null, mode, mode, 0, reason);
+        else if (!quiet) listener.changed(null, mode, mode, 0, reason);
         return true;
     }
 
