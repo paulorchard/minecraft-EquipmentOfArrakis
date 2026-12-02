@@ -64,6 +64,15 @@ public final class WormAttack {
         gameBus.addListener(EventPriority.HIGHEST, WormAttack::player);
     }
 
+    /**
+     * Whether this player's gear is being hidden right now: the local player in the death view, another one held at
+     * zero. What is hidden here must not be posed either.
+     */
+    public static boolean gearHidden(net.minecraft.world.entity.player.Player player) {
+        boolean local = player == Minecraft.getInstance().player;
+        return WormRules.hidesGear(local, local && deathView(), player.isInvisible(), WormFreeze.amount(player));
+    }
+
     /** Whether the camera entity, now, is Worms' death camera. */
     public static boolean deathView() {
         Entity camera = Minecraft.getInstance().getCameraEntity();

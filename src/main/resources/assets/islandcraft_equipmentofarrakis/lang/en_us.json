@@ -3,6 +3,7 @@
   "key.islandcraft_equipmentofarrakis.shield_toggle": "Toggle shield",
   "item.islandcraft_equipmentofarrakis.arrakis_holtzman_shield": "Holtzman Shield",
   "item.islandcraft_equipmentofarrakis.arrakis_shield_battery": "Shield Battery",
+  "item.islandcraft_equipmentofarrakis.arrakis_cutter_ray": "Cutter Ray",
   "item.islandcraft_equipmentofarrakis.arrakis_shield_battery.charge": "Charge: %s / %s",
   "curios.identifier.arrakis_shield": "Shield",
   "curios.identifier.arrakis_battery": "Battery",

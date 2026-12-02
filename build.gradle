@@ -62,11 +62,21 @@ tasks.matching { it.name == 'runServer' }.configureEach {
 
 repositories {
     maven { url = "https://maven.theillusivec4.top/" }
+    maven {
+        name = 'RedlanceMinecraft'
+        url = uri('https://repo.redlance.org/public')
+        content { includeGroupByRegex 'com\\.zigythebird.*|org\\.redlance.*' }
+    }
 }
 
 dependencies {
     // Curios holds the shield and battery slots. Required at run time.
     implementation "top.theillusivec4.curios:curios-neoforge:${curios_version}"
+
+    // Required on clients and never bundled: the Cutter Ray's held pose (see client/CutterPose).
+    // Without their own dependencies, which are newer than what Minecraft pins.
+    compileOnly("com.zigythebird.playeranim:PlayerAnimationLibNeo:${pal_version}") { transitive = false }
+    compileOnly("com.zigythebird.playeranim:PlayerAnimationLibCore:${pal_version}") { transitive = false }
 
     // The tests cover the plain-Java core only.
     testImplementation platform('org.junit:junit-bom:5.11.4')

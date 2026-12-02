@@ -32,3 +32,12 @@ config="${mod_id}.mixins.json"
     versionRange="[15.0.0,)"
     ordering="AFTER"
     side="BOTH"
+
+# Required on clients, which play the Cutter Ray's held pose with it. A server does not need it.
+[[dependencies.${mod_id}]]
+    modId="player_animation_library"
+    type="required"
+    versionRange="[1.2.10,2)"
+    reason="Plays the Cutter Ray's held pose. Get Player Animation Library from CurseForge or Modrinth."
+    ordering="AFTER"
+    side="CLIENT"

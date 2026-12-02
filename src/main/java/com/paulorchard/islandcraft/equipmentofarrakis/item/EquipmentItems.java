@@ -40,6 +40,8 @@ public final class EquipmentItems {
     public static final DeferredHolder<Item, ShieldBatteryItem> BATTERY =
             item("arrakis_shield_battery", properties -> new ShieldBatteryItem(properties, BatterySpec.SHIELD_BATTERY));
 
+    public static final DeferredHolder<Item, Item> CUTTER_RAY = item("arrakis_cutter_ray", Item::new);
+
     private EquipmentItems() {}
 
     private static <T extends Item> DeferredHolder<Item, T> item(String name, Function<Item.Properties, T> make) {
@@ -54,6 +56,7 @@ public final class EquipmentItems {
             if (event.getTabKey() != CreativeModeTabs.COMBAT) return;
             event.accept(SHIELD.get());
             event.accept(BATTERY.get());
+            event.accept(CUTTER_RAY.get());
         });
         // The validator of our two slots: only what is tagged curios:<slot id>. The "tag" validator of Curios would
         // also let in anything tagged curios:curio.
