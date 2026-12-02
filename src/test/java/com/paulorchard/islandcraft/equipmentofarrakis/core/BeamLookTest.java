@@ -82,8 +82,8 @@ class BeamLookTest {
     @Test
     void theDefaultsAreTheOwnersStartingNumbers() {
         CutterTuning d = CutterTuning.DEFAULTS;
-        assertEquals(3, d.beamPixels());
-        assertEquals(9, d.glowPixels());
+        assertEquals(0.3, d.beamPixels());
+        assertEquals(0.9, d.glowPixels());
         assertEquals(0xFF6A2A, d.glowColour());
         assertEquals(0.35, d.glowAlpha());
         assertEquals(2, d.rampTicks());
@@ -128,5 +128,19 @@ class BeamLookTest {
         assertEquals(3.4, end.z(), 1e-9);
         assertEquals(to, BeamGeometry.clipBeforeViewer(from, to, new V3(2, 0, 4), 0.4, 0.6), "a viewer off to the side");
         assertEquals(to, BeamGeometry.clipBeforeViewer(from, to, new V3(0, 0, -3), 0.4, 0.6), "a viewer behind the start");
+    }
+
+    @Test
+    void aShaderPackGetsATypeItHasAProgramFor() {
+        assertEquals(BeamPath.Kind.DEBUG, BeamPath.choose(false));
+        assertTrue(BeamPath.choose(true) != BeamPath.Kind.DEBUG, "not the debug pipeline under a shader pack");
+    }
+
+    @Test
+    void aFractionOfAPixelIsAThinBox() {
+        V3[][] core = BeamGeometry.beam(new V3(0, 0, 0), new V3(0, 0, 5), 0.3 / 16);
+        for (V3[] face : core) {
+            for (V3 p : face) assertEquals(0.15 / 16, Math.max(Math.abs(p.x()), Math.abs(p.y())), 1e-12);
+        }
     }
 }

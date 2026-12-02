@@ -26,9 +26,9 @@ defaults (and one log line). The pack `resourcepacks/cutterraytune` in the test 
 |---|---|
 | `pal_pose` | **the PAL switch**, default `false`. Off: the PAL layer never plays and the vanilla pose is the whole pose. On: the 0.10.0 PAL pose and its first-person animation play, as described below |
 | `first_person_hand.translation / rotation / scale` | the hand transform in first person: translation in blocks (x mirrored for a left hand), rotation in degrees, scale. Defaults are the crossbow's: (-0.081864, -0.52, -0.72), 10 degrees of y |
-| `beam.thickness_px`, `beam.colour` | the white core: thickness in pixels, colour `"#rrggbb"` (default 3, `#ffffff`) |
+| `beam.thickness_px`, `beam.colour` | the white core: thickness in pixels, fractions allowed, colour `"#rrggbb"` (default 0.3, `#ffffff`) |
 | `beam.ramp_ticks` | ticks for the beam (core, glow and squares) to grow in and shrink out, client only; 0 is instant (default 2) |
-| `glow.thickness_px`, `glow.colour`, `glow.alpha` | the coloured box round the core: thickness, colour, opacity (default 9, `#ff6a2a`, 0.35). Only its back faces are drawn, behind the core, so the core stays white |
+| `glow.thickness_px`, `glow.colour`, `glow.alpha` | the coloured box round the core: thickness, colour, opacity (default 0.9, `#ff6a2a`, 0.35). Only its back faces are drawn, behind the core, so the core stays white |
 | `glow.muzzle_glow_px` | side of a small glow cube at the muzzle; 0 is off (default) |
 | `impact.square_px`, `impact.square_lift` | the white square on the face hit: side in pixels, lift off the face in blocks (6, 0.01) |
 | `impact.glow_px`, `impact.glow_alpha`, `impact.glow_lift` | the glow round it, drawn as a frame so the white square is not covered: outer side in pixels, opacity, lift (16, 0.4, 0.02) |
@@ -186,3 +186,7 @@ and build the mod.
   while firing.
 - **A worm's death view** hides the gear and takes the pose and the beam off.
 - **Other animation mods** (for example Not Enough Animations) and animation resource packs can pose the same arms.
+- **Shader packs (Iris):** with a pack in use the beam, its glow and the impact squares are drawn with the beacon-beam
+  render types (opaque core, translucent glow), which Iris has programs for; without one, with the debug quads as
+  before (see `core/BeamPath`, `client/BeamTypes`). Vanilla's debug quads have no Iris program, so 0.13.0 drew no
+  beam under shaders.

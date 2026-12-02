@@ -12,7 +12,11 @@ import com.paulorchard.islandcraft.equipmentofarrakis.item.ShieldBatteryItem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.paulorchard.islandcraft.equipmentofarrakis.core.BeamPath;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
@@ -159,18 +163,18 @@ public final class BeamRender {
                     : far;
             // The glow first, as the shell behind the core, so that the white stays white; the core over it.
             if (tuning.glowPixels() > 0) {
-                quads(out, pose, BeamGeometry.backFaces(
+                quads(out, pose, true, BeamGeometry.backFaces(
                         BeamGeometry.beam(muzzle, tip, tuning.glowPixels() / 16.0 * grown), viewer),
                         argb(tuning.glowColour(), tuning.glowAlpha()));
             }
             if (tuning.muzzleGlowPixels() > 0) {
-                quads(out, pose, BeamGeometry.cube(muzzle, tuning.muzzleGlowPixels() / 16.0 * grown),
+                quads(out, pose, true, BeamGeometry.cube(muzzle, tuning.muzzleGlowPixels() / 16.0 * grown),
                         argb(tuning.glowColour(), tuning.glowAlpha()));
             }
-            quads(out, pose, BeamGeometry.beam(muzzle, tip, tuning.beamPixels() / 16.0 * grown),
+            quads(out, pose, false, BeamGeometry.beam(muzzle, tip, tuning.beamPixels() / 16.0 * grown),
                     argb(tuning.coreColour(), 1));
         }
-        if (marker) quads(out, pose, BeamGeometry.cube(muzzle, 0.06), RED);
+        if (marker) quads(out, pose, false, BeamGeometry.cube(muzzle, 0.06), RED);
     }
 
     /** In the world: the white square and its glow on the face each firing player's ray meets. */
@@ -192,14 +196,14 @@ public final class BeamRender {
             if (grown > 0 && aim.hitBlock()) {
                 if (tuning.impactGlowPixels() > 0) {
                     // A frame round the white square, so that the glow never covers it.
-                    quads(out, pose, BeamGeometry.ring(far, aim.normal(), tuning.impactGlowPixels() / 16.0 * grown,
+                    quads(out, pose, true, BeamGeometry.ring(far, aim.normal(), tuning.impactGlowPixels() / 16.0 * grown,
                             tuning.impactPixels() / 16.0 * grown, tuning.impactGlowLift()),
                             argb(tuning.glowColour(), tuning.impactGlowAlpha()));
                 }
-                quads(out, pose, new V3[][] {BeamGeometry.impact(far, aim.normal(),
+                quads(out, pose, false, new V3[][] {BeamGeometry.impact(far, aim.normal(),
                         tuning.impactPixels() / 16.0 * grown, tuning.impactLift())}, argb(tuning.coreColour(), 1));
             }
-            if (markers) quads(out, pose, BeamGeometry.cube(far, 0.06), YELLOW);
+            if (markers) quads(out, pose, false, BeamGeometry.cube(far, 0.06), YELLOW);
         }
     }
 
@@ -207,15 +211,34 @@ public final class BeamRender {
         return ((int) Math.round(Math.max(0, Math.min(1, alpha)) * 255) << 24) | (rgb & 0xFFFFFF);
     }
 
-    /** Unlit, alpha blended, both sides: vanilla's debug quads. */
-    private static void quads(SubmitNodeCollector out, PoseStack pose, V3[][] faces, int colour) {
+    /**
+     * Full brightness and vertex colour, in the render type for the current path ({@link BeamTypes}). Every attribute
+     * is written; a vertex format without one ignores it. Each face is written both ways round, as some of the types
+     * cull back faces.
+     */
+    private static void quads(SubmitNodeCollector out, PoseStack pose, boolean glow, V3[][] faces, int colour) {
         if (faces.length == 0) return;
-        out.submitCustomGeometry(pose, RenderTypes.debugQuads(), (last, buffer) -> {
+        RenderType type = glow ? BeamTypes.glow() : BeamTypes.solid();
+        boolean culls = BeamTypes.kind() != BeamPath.Kind.DEBUG;
+        out.submitCustomGeometry(pose, type, (last, buffer) -> {
             for (V3[] face : faces) {
-                for (V3 p : face) {
-                    buffer.addVertex(last, (float) p.x(), (float) p.y(), (float) p.z()).setColor(colour);
-                }
+                vertices(last, buffer, face, colour, false);
+                if (culls) vertices(last, buffer, face, colour, true);
             }
         });
+    }
+
+    private static final float[][] UV = {{0, 0}, {1, 0}, {1, 1}, {0, 1}};
+
+    private static void vertices(PoseStack.Pose last, VertexConsumer buffer, V3[] face, int colour, boolean reversed) {
+        V3 normal = face[1].sub(face[0]).cross(face[3].sub(face[0])).unit();
+        for (int k = 0; k < 4; k++) {
+            int n = reversed ? 3 - k : k;
+            V3 p = face[n];
+            buffer.addVertex(last, (float) p.x(), (float) p.y(), (float) p.z()).setColor(colour)
+                    .setUv(UV[n][0], UV[n][1]).setOverlay(OverlayTexture.NO_OVERLAY)
+                    .setLight(LightCoordsUtil.FULL_BRIGHT)
+                    .setNormal(last, (float) normal.x(), (float) normal.y(), (float) normal.z());
+        }
     }
 }

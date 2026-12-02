@@ -5,7 +5,7 @@
     "rotation": [0, 10, 0],
     "scale": [1, 1, 1]
   },
-  "beam": { "thickness_px": 3, "colour": "#ffffff", "ramp_ticks": 2 },
-  "glow": { "thickness_px": 9, "colour": "#ff6a2a", "alpha": 0.35, "muzzle_glow_px": 0 },
+  "beam": { "thickness_px": 0.3, "colour": "#ffffff", "ramp_ticks": 2 },
+  "glow": { "thickness_px": 0.9, "colour": "#ff6a2a", "alpha": 0.35, "muzzle_glow_px": 0 },
   "impact": { "square_px": 6, "square_lift": 0.01, "glow_px": 16, "glow_alpha": 0.4, "glow_lift": 0.02 }
 }

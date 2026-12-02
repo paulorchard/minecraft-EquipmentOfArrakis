@@ -30,5 +30,5 @@ public record CutterTuning(boolean palPose, double[] handTranslation, double[] h
     /** The defaults. The hand numbers are the vanilla charged crossbow's, and only matter with the PAL pose off. */
     public static final CutterTuning DEFAULTS = new CutterTuning(true,
             new double[] {-0.081864, -0.52, -0.72}, new double[] {0, 10, 0}, new double[] {1, 1, 1},
-            CutterRay.BEAM_PIXELS, CutterRay.BEAM_COLOUR, 9, 0xFF6A2A, 0.35, 2, 6, 0.01, 16, 0.4, 0.02, 0);
+            0.3, CutterRay.BEAM_COLOUR, 0.9, 0xFF6A2A, 0.35, 2, 6, 0.01, 16, 0.4, 0.02, 0);
 }
