@@ -6,9 +6,8 @@ import com.paulorchard.islandcraft.equipmentofarrakis.core.BeamGeometry;
 import com.paulorchard.islandcraft.equipmentofarrakis.core.BeamGeometry.V3;
 import com.paulorchard.islandcraft.equipmentofarrakis.core.BeamRamp;
 import com.paulorchard.islandcraft.equipmentofarrakis.client.effects.CutterEffectsClient;
-import com.paulorchard.islandcraft.equipmentofarrakis.core.CutterEffects;
+import com.paulorchard.islandcraft.equipmentofarrakis.client.effects.CutterSoundsClient;
 import com.paulorchard.islandcraft.equipmentofarrakis.core.CutterRay;
-import com.paulorchard.islandcraft.equipmentofarrakis.core.MoltenColours;
 import com.paulorchard.islandcraft.equipmentofarrakis.core.CutterTuning;
 import com.paulorchard.islandcraft.equipmentofarrakis.item.EquipmentItems;
 import com.paulorchard.islandcraft.equipmentofarrakis.item.ShieldBatteryItem;
@@ -44,16 +43,12 @@ import java.util.UUID;
  * The beam's two halves. The beam itself is drawn with the device, as a layer of its held model
  * ({@code client/item/CutterBeam}): it starts at the device's own barrel end, wherever the pose, the camera, the
  * field of view and the view bobbing have put it, and ends at the point the holder's look ray meets a block. Here
- * are the parts both halves share (who is firing, the ramp, the hit, the drawing), and what stays in the world: the
- * white square and its glow on the face that is hit.
+ * are the parts both halves share (who is firing, the ramp, the hit, the drawing). Nothing is drawn on the face that
+ * is hit (since 0.15.0): the sparks and drips ({@code client/effects}) are the impact.
  */
 public final class BeamRender {
     private static final int RED = 0xFFFF0000;
     private static final int YELLOW = 0xFFFFFF00;
-    /** The heat glow's hot centre, as a share of its width. */
-    private static final double HOT_CENTRE = 0.35;
-    /** The hot centre's opacity, times the glow's. */
-    private static final double HOT_CENTRE_ALPHA = 1.6;
 
     /** The debug view: markers at the muzzle and the hit, and a line of text. */
     private static boolean debug;
@@ -110,10 +105,10 @@ public final class BeamRender {
         if (debug && minecraft.player != null && CutterHold.holds(minecraft.player)) {
             Aim aim = aim(minecraft.player, 1);
             minecraft.gui.setOverlayMessage(Component.literal(String.format(Locale.ROOT,
-                    "camera %s | hit %.2f blocks%s | beam %.0f%% | heat %.0f%% | particles %d",
+                    "camera %s | hit %.2f blocks%s | beam %.0f%% | crack %d | particles %d | sounds %d",
                     minecraft.options.getCameraType(), aim.far().sub(aim.eye()).length(), aim.hitBlock() ? "" : " (air)",
-                    grown(minecraft.player, 1) * 100, CutterEffectsClient.heat(minecraft.player, 1) * 100,
-                    CutterEffectsClient.live(minecraft.player))), false);
+                    grown(minecraft.player, 1) * 100, CutterEffectsClient.crackStage(minecraft.player),
+                    CutterEffectsClient.live(minecraft.player), CutterSoundsClient.playing(minecraft.player))), false);
         }
     }
 
@@ -185,42 +180,21 @@ public final class BeamRender {
         if (marker) quads(out, pose, false, BeamGeometry.cube(muzzle, 0.06), RED);
     }
 
-    /** In the world: the white square and its glow on the face each firing player's ray meets. */
+    /** In the world, with the debug view on: a yellow cube where the local player's ray ends. */
     private static void draw(SubmitCustomGeometryEvent event) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.level == null || minecraft.player == null) return;
         float partial = minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
-        CutterTuning tuning = CutterTuningLoader.get();
         V3 camera = v(minecraft.gameRenderer.getMainCamera().position());
         for (AbstractClientPlayer player : minecraft.level.players()) {
-            double grown = grown(player, partial);
             boolean markers = debug && player == minecraft.player && CutterHold.holds(player)
                     && CutterHold.goneReason(player) == null;
-            if (grown <= 0 && !markers) continue;
+            if (!markers) continue;
             Aim aim = aim(player, partial);
             V3 far = aim.far().sub(camera);
             PoseStack pose = event.getPoseStack();
             SubmitNodeCollector out = event.getSubmitNodeCollector();
-            if (grown > 0 && aim.hitBlock()) {
-                // The heat glow: frames round the white square, so that it never covers it; wider and redder as the
-                // block nears breaking, with a pale hot centre.
-                CutterEffects.HeatGlow heat = CutterTuningLoader.effects().heatGlow();
-                double progress = CutterEffectsClient.heat(player, partial);
-                double width = MoltenColours.glowWidth(heat, progress) / 16.0 * grown;
-                double square = tuning.impactPixels() / 16.0 * grown;
-                double centre = Math.max(square, width * HOT_CENTRE);
-                if (width > centre) {
-                    quads(out, pose, true, BeamGeometry.ring(far, aim.normal(), width, centre, tuning.impactGlowLift()),
-                            argb(MoltenColours.glowColour(heat, progress), tuning.impactGlowAlpha()));
-                }
-                if (heat.colours().length > 2 && centre > square) {
-                    quads(out, pose, true, BeamGeometry.ring(far, aim.normal(), centre, square, tuning.impactGlowLift()),
-                            argb(heat.colours()[2], tuning.impactGlowAlpha() * HOT_CENTRE_ALPHA));
-                }
-                quads(out, pose, false, new V3[][] {BeamGeometry.impact(far, aim.normal(),
-                        tuning.impactPixels() / 16.0 * grown, tuning.impactLift())}, argb(tuning.coreColour(), 1));
-            }
-            if (markers) quads(out, pose, false, BeamGeometry.cube(far, 0.06), YELLOW);
+            quads(out, pose, false, BeamGeometry.cube(far, 0.06), YELLOW);
         }
     }
 

@@ -1,11 +1,11 @@
 package com.paulorchard.islandcraft.equipmentofarrakis.core;
 
 /**
- * The numbers of what happens where the beam meets a block: sparks, molten drips, the burst when the block breaks and
- * the heat glow on the face. The {@code effects} object of {@code cutter_ray/tuning.json}; these are the compiled
- * defaults, the owner's previs numbers. Units: px is 1/16 block, seconds, blocks per second; colours 0xRRGGBB.
+ * The numbers of what happens where the beam meets a block: sparks, molten drips and the burst when the block breaks.
+ * The {@code effects} object of {@code cutter_ray/tuning.json}; these are the compiled defaults, the owner's previs
+ * numbers. Units: px is 1/16 block, seconds, blocks per second; colours 0xRRGGBB.
  */
-public record CutterEffects(Sparks sparks, Drips drips, Burst burst, HeatGlow heatGlow) {
+public record CutterEffects(Sparks sparks, Drips drips, Burst burst) {
     /**
      * @param perTick     sparks thrown each tick while the beam hits a block
      * @param speed       blocks per second
@@ -37,20 +37,10 @@ public record CutterEffects(Sparks sparks, Drips drips, Burst burst, HeatGlow he
     /** When the block breaks: sparks in a wide cone and molten bits flung out. */
     public record Burst(int sparks, int moltenBits) {}
 
-    /**
-     * The glow on the face that is hit, which grows and reddens as the block nears breaking.
-     *
-     * @param startPx   its width with nothing broken yet
-     * @param atBreakPx its width just before the block breaks
-     * @param colours   the colour at the start, the colour at the break, and the hot centre's colour
-     */
-    public record HeatGlow(double startPx, double atBreakPx, int[] colours) {}
-
     public static final CutterEffects DEFAULTS = new CutterEffects(
             new Sparks(3, 3.5, 0.5, 0.2, 42, 12, 0.035, 0.5, 0.35,
                     new int[] {0xFFFFFF, 0xFFF0A0, 0xFFC040, 0xFF7020, 0xC03010}),
             new Drips(9, 0.35, 0.5, 0.3, 1.1, 1.2, true,
                     new int[] {0xFFE080, 0xFFA030, 0xFF5018, 0xB01E0C, 0x4A2A24, 0x3A3A3A}),
-            new Burst(22, 10),
-            new HeatGlow(10, 26, new int[] {0xFF6A2A, 0xFF2A10, 0xFFF0C0}));
+            new Burst(22, 10));
 }

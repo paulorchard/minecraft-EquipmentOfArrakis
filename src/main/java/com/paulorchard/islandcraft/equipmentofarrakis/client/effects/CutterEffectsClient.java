@@ -13,7 +13,15 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.SpriteSet;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.extensions.common.IClientBlockExtensions;
 import net.minecraft.server.level.BlockDestructionProgress;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Player;
@@ -30,8 +38,9 @@ import java.util.UUID;
 /**
  * The effects where a beam meets a block, made on every client for every player whose beam this client draws hitting
  * a block, from the same hit point the beam ends at: sparks each tick, molten drips at their rate, and a burst when the
- * block the beam was on is gone. Also the break progress for the heat glow, read from the game's own crack stage for
- * that player. Nothing comes from the server for any of it.
+ * block the beam was on is gone. And, while the server is mining that block (the game's own crack stage for that
+ * player is on it), what a pickaxe makes: the block's own hit sound every 4 ticks and its hit crumbs on the struck face.
+ * Nothing comes from the server for any of it but the crack stage.
  */
 public final class CutterEffectsClient {
     /** Live particles per player, at most. */
@@ -40,8 +49,8 @@ public final class CutterEffectsClient {
     public static final int TRAIL_CAP = 160;
     /** How far drips and sparks start off the face, in blocks. */
     private static final double LIFT = 0.03;
-    /** The heat glow follows the crack stage this much of the way each tick, so that it grows smoothly. */
-    private static final double HEAT_EASE = 0.35;
+    /** The game plays a mining hit sound every this many ticks of mining. */
+    private static final int HIT_SOUND_EVERY = 4;
 
     private static @Nullable SpriteSet sparkSprites;
     private static @Nullable SpriteSet moltenSprites;
@@ -57,8 +66,11 @@ public final class CutterEffectsClient {
         @Nullable BlockState lastState;
         @Nullable V3 lastHit;
         @Nullable V3 lastNormal;
-        double heat;
-        double heatBefore;
+        /** The block being mined and for how many ticks: the hit sound's count, as the game's destroy ticks. */
+        @Nullable BlockPos mining;
+        int miningTicks;
+        /** The crack stage on the block the beam is on, -1 for none. */
+        int crack = -1;
     }
 
     private CutterEffectsClient() {}
@@ -89,14 +101,10 @@ public final class CutterEffectsClient {
         return set.get(RANDOM);
     }
 
-    /**
-     * How near the block this player's beam is on is to breaking, 0 to 1, from the game's crack stage for that player,
-     * eased between ticks. 0 when nothing is being cut.
-     */
-    public static double heat(Player player, float partial) {
+    /** The crack stage on the block this player's beam is on, 0 to 9, or -1 (for the debug line). */
+    public static int crackStage(Player player) {
         State state = STATES.get(player.getUUID());
-        if (state == null) return 0;
-        return state.heatBefore + (state.heat - state.heatBefore) * partial;
+        return state == null ? -1 : state.crack;
     }
 
     private static void tick(ClientTickEvent.Post event) {
@@ -136,23 +144,52 @@ public final class CutterEffectsClient {
                 state.lastHit = aim.far();
                 state.lastNormal = n;
                 cut(level, state, block, aim.far(), n, effects);
+                state.crack = crackStage(minecraft, player, block);
+                if (state.crack >= 0) {
+                    pickaxe(minecraft, level, player, state, block, aim.far(), n);
+                } else {
+                    state.mining = null;
+                }
             } else {
                 state.sparks.reset();
                 state.drips.reset();
+                state.mining = null;
+                state.crack = -1;
             }
-            state.heatBefore = state.heat;
-            state.heat += (crackProgress(minecraft, player, block) - state.heat) * HEAT_EASE;
-            if (block == null && state.heat < 1e-3) state.heat = 0;
         }
     }
 
-    /** The game's crack stage for this player's id on that block, as 0 to 1; 0 when it is not cracking there. */
-    private static double crackProgress(Minecraft minecraft, Player player, @Nullable BlockPos block) {
-        if (block == null) return 0;
+    /**
+     * One tick of what a pickaxe makes on the block being mined, as the game does it for its own miner
+     * ({@code MultiPlayerGameMode.continueDestroyBlock} and {@code Minecraft.continueAttack}): the block's hit sound on
+     * every 4th tick of mining, at its centre, at (volume + 1) / 8 and pitch × 0.5, source BLOCKS; and its hit crumbs
+     * on the struck face, each tick. Every client makes them for every miner, so all hear and see them once.
+     */
+    private static void pickaxe(Minecraft minecraft, ClientLevel level, Player player, State state, BlockPos block, V3 hit,
+            V3 normal) {
+        if (!block.equals(state.mining)) {
+            state.mining = block;
+            state.miningTicks = 0;
+        }
+        BlockState blockState = level.getBlockState(block);
+        if (blockState.isAir()) return;
+        Direction face = Direction.getApproximateNearest(normal.x(), normal.y(), normal.z());
+        if (state.miningTicks % HIT_SOUND_EVERY == 0 && !IClientBlockExtensions.of(blockState)
+                .playHitSound(blockState, level, block, face, minecraft.getSoundManager())) {
+            SoundType sound = blockState.getSoundType(level, block, player);
+            minecraft.getSoundManager().play(new SimpleSoundInstance(sound.getHitSound(), SoundSource.BLOCKS,
+                    (sound.getVolume() + 1.0F) / 8.0F, sound.getPitch() * 0.5F, SoundInstance.createUnseededRandom(), block));
+        }
+        state.miningTicks++;
+        level.addBreakingBlockEffect(block, face, new BlockHitResult(new Vec3(hit.x(), hit.y(), hit.z()), face, block, false));
+    }
+
+    /** The game's crack stage for this player's id on that block, 0 to 9; -1 when it is not cracking there. */
+    private static int crackStage(Minecraft minecraft, Player player, BlockPos block) {
         BlockDestructionProgress crack = ((LevelRendererAccess) minecraft.levelRenderer).islandcraft$destroyingBlocks()
                 .get(player.getId());
-        if (crack == null || !crack.getPos().equals(block)) return 0;
-        return Math.min(1, (crack.getProgress() + 1) / 10.0);
+        if (crack == null || !crack.getPos().equals(block)) return -1;
+        return crack.getProgress();
     }
 
     /** One tick of cutting: sparks, and drips at their rate. */

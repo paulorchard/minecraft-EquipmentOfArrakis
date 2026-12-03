@@ -70,16 +70,6 @@ public final class BeamGeometry {
         return beam(centre.sub(x), centre.add(x), side);
     }
 
-    /** The impact square: flat on the face the beam hits, lifted off it along the normal, {@code side} wide. */
-    public static V3[] impact(V3 hit, V3 normal, double side, double lift) {
-        V3 n = normal.unit();
-        V3 reference = Math.abs(n.y()) > 0.99 ? new V3(1, 0, 0) : new V3(0, 1, 0);
-        V3 u = n.cross(reference).unit().mul(side / 2);
-        V3 v = n.cross(u).unit().mul(side / 2);
-        V3 c = hit.add(n.mul(lift));
-        return new V3[] {c.add(u).add(v), c.sub(u).add(v), c.sub(u).sub(v), c.add(u).sub(v)};
-    }
-
     /**
      * The faces turned away from the viewer: for a glow around a core, drawn first, they sit behind the core and never
      * tint it. A face is turned away when its outward normal (outward from the box's centre) points from the viewer.
@@ -104,28 +94,6 @@ public final class BeamGeometry {
             if (normal.dot(viewer.sub(middle)) <= 0) kept.add(face);
         }
         return kept.toArray(new V3[0][]);
-    }
-
-    /** A square frame on the face: the impact glow with the white square's place left open, so it never tints it. */
-    public static V3[][] ring(V3 hit, V3 normal, double outer, double inner, double lift) {
-        V3 n = normal.unit();
-        V3 reference = Math.abs(n.y()) > 0.99 ? new V3(1, 0, 0) : new V3(0, 1, 0);
-        V3 u = n.cross(reference).unit();
-        V3 v = n.cross(u).unit();
-        V3 c = hit.add(n.mul(lift));
-        double o = outer / 2;
-        double i = inner / 2;
-        V3[][] quads = new V3[4][];
-        for (int k = 0; k < 4; k++) {
-            double su = k == 0 ? 1 : k == 2 ? -1 : 0;
-            double sv = k == 1 ? 1 : k == 3 ? -1 : 0;
-            V3 side = u.mul(su).add(v.mul(sv));
-            V3 along = u.mul(sv != 0 ? 1 : 0).add(v.mul(su != 0 ? 1 : 0));
-            quads[k] = new V3[] {
-                c.add(side.mul(o)).add(along.mul(o)), c.add(side.mul(o)).sub(along.mul(o)),
-                c.add(side.mul(i)).sub(along.mul(i)), c.add(side.mul(i)).add(along.mul(i))};
-        }
-        return quads;
     }
 
     /**

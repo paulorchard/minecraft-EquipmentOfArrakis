@@ -7,7 +7,6 @@
   },
   "beam": { "thickness_px": 0.3, "colour": "#ffffff", "ramp_ticks": 2 },
   "glow": { "thickness_px": 0.9, "colour": "#ff6a2a", "alpha": 0.35, "muzzle_glow_px": 0 },
-  "impact": { "square_px": 6, "square_lift": 0.01, "glow_px": 16, "glow_alpha": 0.4, "glow_lift": 0.02 },
   "effects": {
     "sparks": {
       "per_tick": 3, "speed": 3.5, "speed_spread": 0.5, "life_s": 0.2, "cone_deg": 42,
@@ -19,7 +18,18 @@
       "cool_s": 1.1, "size_px": 1.2, "trail": true,
       "colours": ["#ffe080", "#ffa030", "#ff5018", "#b01e0c", "#4a2a24", "#3a3a3a"]
     },
-    "burst": { "sparks": 22, "molten_bits": 10 },
-    "heat_glow": { "start_px": 10, "at_break_px": 26, "colours": ["#ff6a2a", "#ff2a10", "#fff0c0"] }
+    "burst": { "sparks": 22, "molten_bits": 10 }
+  },
+  "sounds": {
+    "pitch_jitter_every": 0.05,
+    "pitch_jitter_chance": 0.1,
+    "layers": [
+      { "event": "minecraft:block.fire.ambient", "volume": 0.3, "pitch": 1.55, "mode": "every", "every_ticks": 3, "needs_block": false },
+      { "event": "minecraft:block.fire.extinguish", "volume": 0.1, "pitch": 0.65, "mode": "chance", "chance_per_tick": 0.01, "needs_block": true },
+      { "event": "minecraft:item.firecharge.use", "volume": 0.1, "pitch": 0.75, "mode": "chance", "chance_per_tick": 0.01, "needs_block": true },
+      { "event": "minecraft:block.campfire.crackle", "volume": 0.1, "pitch": 1.0, "mode": "loop", "needs_block": true },
+      { "event": "minecraft:block.pointed_dripstone.drip_lava", "volume": 0.4, "pitch": 1.0, "mode": "chance", "chance_per_tick": 0.09, "needs_block": true },
+      { "event": "minecraft:block.conduit.ambient", "volume": 0.1, "pitch": 1.0, "mode": "every", "every_ticks": 25, "needs_block": false }
+    ]
   }
 }

@@ -64,22 +64,6 @@ class BeamLookTest {
     }
 
     @Test
-    void theImpactGlowIsBiggerAndHigherThanTheWhiteSquare() {
-        V3 hit = new V3(1, 2, 3);
-        V3 normal = new V3(0, 0, -1);
-        V3[] white = BeamGeometry.impact(hit, normal, 6 / 16.0, 0.01);
-        V3[] glow = BeamGeometry.impact(hit, normal, 16 / 16.0, 0.02);
-        assertEquals(6 / 16.0, white[0].sub(white[1]).length(), 1e-9);
-        assertEquals(1.0, glow[0].sub(glow[1]).length(), 1e-9);
-        assertEquals(3 - 0.01, white[0].z(), 1e-9);
-        assertEquals(3 - 0.02, glow[0].z(), 1e-9);
-        for (int i = 0; i < 4; i++) {
-            assertEquals(white[0].z(), white[i].z(), 1e-9, "flat on the face");
-            assertEquals(glow[0].z(), glow[i].z(), 1e-9, "flat on the face");
-        }
-    }
-
-    @Test
     void theDefaultsAreTheOwnersStartingNumbers() {
         CutterTuning d = CutterTuning.DEFAULTS;
         assertEquals(0.3, d.beamPixels());
@@ -87,8 +71,6 @@ class BeamLookTest {
         assertEquals(0xFF6A2A, d.glowColour());
         assertEquals(0.35, d.glowAlpha());
         assertEquals(2, d.rampTicks());
-        assertEquals(16, d.impactGlowPixels());
-        assertEquals(0.4, d.impactGlowAlpha());
         assertEquals(0, d.muzzleGlowPixels());
         assertTrue(d.palPose());
     }
@@ -105,19 +87,6 @@ class BeamLookTest {
         }
         V3[][] fromInside = BeamGeometry.backFaces(box, new V3(0, 0, 2));
         assertEquals(box.length, fromInside.length, "from inside every face is turned away");
-    }
-
-    @Test
-    void theImpactRingLeavesTheWhiteSquaresPlaceOpen() {
-        V3[][] ring = BeamGeometry.ring(new V3(1, 2, 3), new V3(0, 0, -1), 1.0, 6 / 16.0, 0.02);
-        assertEquals(4, ring.length);
-        for (V3[] quad : ring) {
-            for (V3 p : quad) {
-                assertEquals(3 - 0.02, p.z(), 1e-9);
-                double reach = Math.max(Math.abs(p.x() - 1), Math.abs(p.y() - 2));
-                assertTrue(reach >= 3 / 16.0 - 1e-9 && reach <= 0.5 + 1e-9, "between the inner and outer squares");
-            }
-        }
     }
 
     @Test

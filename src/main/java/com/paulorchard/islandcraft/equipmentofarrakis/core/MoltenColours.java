@@ -1,6 +1,6 @@
 package com.paulorchard.islandcraft.equipmentofarrakis.core;
 
-/** The colour and fade rules of the sparks, the drips and the heat glow. No game types. */
+/** The colour and fade rules of the sparks and the drips. No game types. */
 public final class MoltenColours {
     /** The temperatures of a drip's six colours, hottest first. */
     public static final double[] STOPS = {1, 0.8, 0.6, 0.38, 0.2, 0};
@@ -52,17 +52,6 @@ public final class MoltenColours {
     /** A drip has faded out. */
     public static boolean gone(double temperature) {
         return temperature <= -FADE;
-    }
-
-    /** The heat glow's width in px at break progress 0 to 1. */
-    public static double glowWidth(CutterEffects.HeatGlow glow, double progress) {
-        return glow.startPx() + (glow.atBreakPx() - glow.startPx()) * clamp(progress);
-    }
-
-    /** The heat glow's colour at break progress 0 to 1: from the first colour to the second. */
-    public static int glowColour(CutterEffects.HeatGlow glow, double progress) {
-        int[] c = glow.colours();
-        return c.length < 2 ? c[0] : mix(c[0], c[1], clamp(progress));
     }
 
     /** 0xRRGGBB between {@code a} and {@code b}. */

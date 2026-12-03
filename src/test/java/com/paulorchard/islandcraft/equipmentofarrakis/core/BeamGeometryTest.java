@@ -77,17 +77,4 @@ class BeamGeometryTest {
         assertEquals(0, minZ, 1e-9);
         assertEquals(4, maxZ, 1e-9);
     }
-
-    @Test
-    void theImpactSquareLiesOnTheFaceLifted() {
-        V3[] square = BeamGeometry.impact(new V3(1, 2, 3), new V3(0, 1, 0), 6 / 16.0, 0.01);
-        assertEquals(4, square.length);
-        for (V3 p : square) {
-            assertEquals(2.01, p.y(), 1e-9);
-            assertEquals(3 / 16.0, Math.max(Math.abs(p.x() - 1), Math.abs(p.z() - 3)), 1e-9);
-        }
-        double side = square[0].sub(square[1]).length();
-        assertEquals(6 / 16.0, side, 1e-9);
-        assertTrue(square[0].sub(square[2]).length() > side);
-    }
 }

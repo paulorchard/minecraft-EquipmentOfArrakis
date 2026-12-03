@@ -181,14 +181,4 @@ class EffectsTest {
         assertEquals(0, third.take(1, 0.4));
         assertEquals(1, third.take(1, 0.4));
     }
-
-    @Test
-    void theHeatGlowGrowsAndReddens() {
-        CutterEffects.HeatGlow g = D.heatGlow();
-        assertEquals(10, MoltenColours.glowWidth(g, 0));
-        assertEquals(18, MoltenColours.glowWidth(g, 0.5));
-        assertEquals(26, MoltenColours.glowWidth(g, 1));
-        assertEquals(0xFF6A2A, MoltenColours.glowColour(g, 0));
-        assertEquals(0xFF2A10, MoltenColours.glowColour(g, 1));
-    }
 }

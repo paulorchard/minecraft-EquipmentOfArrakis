@@ -30,9 +30,7 @@ defaults (and one log line). The pack `resourcepacks/cutterraytune` in the test 
 | `beam.ramp_ticks` | ticks for the beam (core, glow and squares) to grow in and shrink out, client only; 0 is instant (default 2) |
 | `glow.thickness_px`, `glow.colour`, `glow.alpha` | the coloured box round the core: thickness, colour, opacity (default 0.9, `#ff6a2a`, 0.35). Only its back faces are drawn, behind the core, so the core stays white |
 | `glow.muzzle_glow_px` | side of a small glow cube at the muzzle; 0 is off (default) |
-| `impact.square_px`, `impact.square_lift` | the white square on the face hit: side in pixels, lift off the face in blocks (6, 0.01) |
-| `impact.glow_px` | **unused since 0.14.0**: the heat glow below replaced the fixed impact glow |
-| `impact.glow_alpha`, `impact.glow_lift` | the heat glow's opacity and lift off the face (0.4, 0.02); its hot centre is 1.6 times as opaque |
+| `impact.*` | **removed in 0.15.0**: nothing is drawn on the face the beam hits; an old file's keys are ignored (logged once) |
 
 ### The effects where the beam meets a block (since 0.14.0)
 
@@ -57,10 +55,27 @@ All in the `effects` object of the same file, client only, read on F3 + T like t
 | `drips.trail` | a sliding drip leaves a dot every 0.025 s: 0.6 its size, cooling 1.4 times as fast, gone below 0.15 (true) |
 | `drips.colours` | over temperature 1, 0.8, 0.6, 0.38, 0.2, 0 (6 colours, yellow-orange to dark grey). Drips hotter than 0.35 have a soft glow round them |
 | `burst.sparks`, `burst.molten_bits` | when the block breaks: sparks in an 85° cone at 1.2 × speed, and molten bits flung out that fall and cool like drips (22, 10) |
-| `heat_glow.start_px`, `heat_glow.at_break_px` | the heat glow's width on the face, from no progress to the break (10, 26) |
-| `heat_glow.colours` | its colour at the start, at the break, and its hot centre (0.35 of its width) (`#ff6a2a`, `#ff2a10`, `#fff0c0`) |
+| `heat_glow.*` | **removed in 0.15.0** with the squares; ignored if present (logged once) |
 
-Which way drips go: on a side face they slide down; on a top face (firing at the floor) they cool and fade where they are; on a bottom face (a ceiling) they fall at once. A falling drip that touches anything is gone at once, so nothing lands. At most 200 live particles per player. Debug view (`/arrakis_cutter debug true`) shows the heat and the live count.
+Which way drips go: on a side face they slide down; on a top face (firing at the floor) they cool and fade where they are; on a bottom face (a ceiling) they fall at once. A falling drip that touches anything is gone at once, so nothing lands. At most 200 live particles per player. Debug view (`/arrakis_cutter debug true`) shows the crack stage, the live particle count and the playing sound count.
+
+### The firing sound (since 0.15.0)
+
+The `sounds` object of the same file: vanilla sound events (by id; no files are copied, so resource packs apply), played as layers on every client for every beam it draws, at the beam's end (the hit point, or the far end in the air), source PLAYERS, so others hear them. F3 + T reloads them; an unknown event id is skipped and logged once. Defaults are the owner's sound-board mix.
+
+| Key | Meaning (default) |
+|---|---|
+| `sounds.pitch_jitter_every` | each `every` play's pitch is times 1 ± this (0.05) |
+| `sounds.pitch_jitter_chance` | each `chance` play's pitch is times 1 ± this (0.1) |
+| `sounds.layers[]` | the layers, each starting when firing starts |
+| `layers[].event` | a sound event id, e.g. `minecraft:block.fire.ambient`; each play picks a random variant |
+| `layers[].volume`, `layers[].pitch` | as for any vanilla sound (the game caps volume at 1 and pitch at 0.5–2) |
+| `layers[].mode` | `every` (ticks N, 2N, 3N… after firing starts), `chance` (each tick, with this probability) or `loop` (plays, and when it ends plays again at once, a fresh variant; follows the beam's end; stops with a 3-tick fade) |
+| `layers[].every_ticks` | N, for `every` |
+| `layers[].chance_per_tick` | the probability, for `chance` |
+| `layers[].needs_block` | plays only while the beam hits a block, not into the sky; a loop stops when the beam leaves the block (default false) |
+
+The defaults: `block.fire.ambient` 0.3 / 1.55 every 3; `block.fire.extinguish` 0.1 / 0.65 chance 0.01 (block); `item.firecharge.use` 0.1 / 0.75 chance 0.01 (block); `block.campfire.crackle` 0.1 / 1.0 loop (block); `block.pointed_dripstone.drip_lava` 0.4 / 1.0 chance 0.09 (block); `block.conduit.ambient` 0.1 / 1.0 every 25. When firing stops (or the beam is hidden) the loop fades out, nothing new starts, and one-shots already playing finish. The block's own pickaxe sounds (hit every 4 ticks of mining, and the break) are not layers: they come from the block, as with a pickaxe.
 
 The beam's range is not here: it is `CutterRay.RANGE` (5). Since 0.12.0 the box is 4 x 14 x 4 px with its long side along **Z** and the barrel towards -Z (north), so that with
 no rotation it lies along the arm, in line with it, barrel forward, in both views (the hand frame's -Z is forward along

@@ -16,7 +16,8 @@ final class ShieldSounds {
 
     private static final Sound ON = new Sound(SoundEvents.BEACON_ACTIVATE, 0.6F, 1.7F);
     private static final Sound OFF = new Sound(SoundEvents.BEACON_DEACTIVATE, 0.6F, 1.7F);
-    private static final Sound SHATTER = new Sound(SoundEvents.SHIELD_BREAK.value(), 1.0F, 0.9F);
+    /** The respawn anchor running dry (a holder in 26.1.2, so its value). */
+    private static final Sound SHATTER = new Sound(SoundEvents.RESPAWN_ANCHOR_DEPLETE.value(), 1.0F, 1.0F);
     private static final Sound HIT = new Sound(SoundEvents.AMETHYST_CLUSTER_BREAK, 1.0F, 1.5F);
 
     private ShieldSounds() {}

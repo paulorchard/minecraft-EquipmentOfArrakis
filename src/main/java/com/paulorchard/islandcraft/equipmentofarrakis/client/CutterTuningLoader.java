@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.paulorchard.islandcraft.equipmentofarrakis.EquipmentOfArrakis;
 import com.paulorchard.islandcraft.equipmentofarrakis.core.CutterEffects;
+import com.paulorchard.islandcraft.equipmentofarrakis.core.CutterSounds;
 import com.paulorchard.islandcraft.equipmentofarrakis.core.CutterTuning;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
@@ -14,6 +15,8 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.AddClientReloadListenersEvent;
 
 import java.io.Reader;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -24,6 +27,8 @@ public final class CutterTuningLoader {
     private static final Identifier FILE = EquipmentOfArrakis.id("cutter_ray/tuning.json");
     private static volatile CutterTuning current = CutterTuning.DEFAULTS;
     private static volatile CutterEffects effects = CutterEffects.DEFAULTS;
+    /** The keys of the squares removed in 0.15.0 are ignored, and said so once. */
+    private static boolean toldRemoved;
 
     private CutterTuningLoader() {}
 
@@ -52,8 +57,9 @@ public final class CutterTuningLoader {
         }
         try (Reader reader = resource.get().openAsReader()) {
             JsonObject json = JsonParser.parseReader(reader).getAsJsonObject();
+            removedKeys(json);
             current = parse(json);
-            EquipmentOfArrakis.LOGGER.info("CutterRay tuning loaded (file)");
+            EquipmentOfArrakis.LOGGER.info("CutterRay tuning loaded (file): {} sound layers", current.sounds().layers().size());
             try {
                 effects = effects(object(json, "effects"));
                 logEffects(json.has("effects") ? "file" : "defaults, no effects object");
@@ -72,9 +78,20 @@ public final class CutterTuningLoader {
 
     private static void logEffects(String from) {
         CutterEffects e = effects;
-        EquipmentOfArrakis.LOGGER.info("CutterRay effects tuning loaded ({}): sparks {}/tick, drips {}/s cool {} s, heat glow {}..{} px",
-                from, e.sparks().perTick(), e.drips().perSecond(), e.drips().coolS(), e.heatGlow().startPx(),
-                e.heatGlow().atBreakPx());
+        EquipmentOfArrakis.LOGGER.info("CutterRay effects tuning loaded ({}): sparks {}/tick, drips {}/s cool {} s",
+                from, e.sparks().perTick(), e.drips().perSecond(), e.drips().coolS());
+    }
+
+    /** An old file may still have the squares' keys (removed in 0.15.0): they are ignored. */
+    private static void removedKeys(JsonObject json) {
+        boolean impact = json.has("impact");
+        boolean heat = json.has("effects") && json.get("effects").isJsonObject()
+                && json.getAsJsonObject("effects").has("heat_glow");
+        if ((impact || heat) && !toldRemoved) {
+            toldRemoved = true;
+            EquipmentOfArrakis.LOGGER.info("CutterRay tuning: ignoring {}{}{}, removed in 0.15.0 (no squares on the face)",
+                    impact ? "impact" : "", impact && heat ? " and " : "", heat ? "effects.heat_glow" : "");
+        }
     }
 
     private static CutterEffects effects(JsonObject json) {
@@ -82,7 +99,6 @@ public final class CutterTuningLoader {
         JsonObject s = object(json, "sparks");
         JsonObject r = object(json, "drips");
         JsonObject b = object(json, "burst");
-        JsonObject h = object(json, "heat_glow");
         CutterEffects.Sparks ds = d.sparks();
         CutterEffects.Drips dr = d.drips();
         return new CutterEffects(
@@ -96,9 +112,7 @@ public final class CutterTuningLoader {
                         number(r, "cool_s", dr.coolS()), number(r, "size_px", dr.sizePx()),
                         r.has("trail") ? r.get("trail").getAsBoolean() : dr.trail(), colours(r, "colours", dr.colours())),
                 new CutterEffects.Burst((int) number(b, "sparks", d.burst().sparks()),
-                        (int) number(b, "molten_bits", d.burst().moltenBits())),
-                new CutterEffects.HeatGlow(number(h, "start_px", d.heatGlow().startPx()),
-                        number(h, "at_break_px", d.heatGlow().atBreakPx()), colours(h, "colours", d.heatGlow().colours())));
+                        (int) number(b, "molten_bits", d.burst().moltenBits())));
     }
 
     /** A list of \"#rrggbb\" colours, at least one. */
@@ -120,7 +134,6 @@ public final class CutterTuningLoader {
         JsonObject hand = object(json, "first_person_hand");
         JsonObject beam = object(json, "beam");
         JsonObject glow = object(json, "glow");
-        JsonObject impact = object(json, "impact");
         return new CutterTuning(
                 json.has("pal_pose") ? json.get("pal_pose").getAsBoolean() : d.palPose(),
                 triple(hand, "translation", d.handTranslation()),
@@ -132,12 +145,34 @@ public final class CutterTuningLoader {
                 colour(glow, "colour", d.glowColour()),
                 number(glow, "alpha", d.glowAlpha()),
                 number(beam, "ramp_ticks", d.rampTicks()),
-                number(impact, "square_px", d.impactPixels()),
-                number(impact, "square_lift", d.impactLift()),
-                number(impact, "glow_px", d.impactGlowPixels()),
-                number(impact, "glow_alpha", d.impactGlowAlpha()),
-                number(impact, "glow_lift", d.impactGlowLift()),
-                number(glow, "muzzle_glow_px", d.muzzleGlowPixels()));
+                number(glow, "muzzle_glow_px", d.muzzleGlowPixels()),
+                sounds(json));
+    }
+
+    /** The {@code sounds} object: its layers in order, and the pitch jitter. A layer that cannot be read is left out. */
+    private static CutterSounds sounds(JsonObject json) {
+        CutterSounds d = CutterSounds.DEFAULTS;
+        if (!json.has("sounds")) return d;
+        JsonObject sounds = json.getAsJsonObject("sounds");
+        List<CutterSounds.Layer> layers = d.layers();
+        if (sounds.has("layers")) {
+            layers = new ArrayList<>();
+            var array = sounds.getAsJsonArray("layers");
+            for (int i = 0; i < array.size(); i++) {
+                try {
+                    JsonObject l = array.get(i).getAsJsonObject();
+                    CutterSounds.Mode mode = CutterSounds.Mode.parse(l.get("mode").getAsString());
+                    layers.add(new CutterSounds.Layer(l.get("event").getAsString(), number(l, "volume", 1),
+                            number(l, "pitch", 1), mode, (int) number(l, "every_ticks", 0),
+                            number(l, "chance_per_tick", 0),
+                            l.has("needs_block") && l.get("needs_block").getAsBoolean()));
+                } catch (Exception e) {
+                    EquipmentOfArrakis.LOGGER.warn("CutterRay sound layer {} cannot be read, left out: {}", i, e.toString());
+                }
+            }
+        }
+        return new CutterSounds(List.copyOf(layers), number(sounds, "pitch_jitter_every", d.pitchJitterEvery()),
+                number(sounds, "pitch_jitter_chance", d.pitchJitterChance()));
     }
 
     /** "#rrggbb" (or "rrggbb"), or a number. */
