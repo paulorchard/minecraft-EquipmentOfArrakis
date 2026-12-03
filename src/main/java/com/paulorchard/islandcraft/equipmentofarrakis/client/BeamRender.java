@@ -219,7 +219,14 @@ public final class BeamRender {
     private static void quads(SubmitNodeCollector out, PoseStack pose, boolean glow, V3[][] faces, int colour) {
         if (faces.length == 0) return;
         RenderType type = glow ? BeamTypes.glow() : BeamTypes.solid();
-        boolean culls = BeamTypes.kind() != BeamPath.Kind.DEBUG;
+        BeamPath.Kind kind = BeamTypes.kind();
+        if (kind != loggedKind) {
+            loggedKind = kind;
+            com.paulorchard.islandcraft.equipmentofarrakis.EquipmentOfArrakis.LOGGER.info(
+                    "CutterRay beam drawn with the {} render types (shader pack in use: {})", kind,
+                    OtherMods.irisShaderPack());
+        }
+        boolean culls = kind != BeamPath.Kind.DEBUG;
         out.submitCustomGeometry(pose, type, (last, buffer) -> {
             for (V3[] face : faces) {
                 vertices(last, buffer, face, colour, false);
@@ -228,7 +235,10 @@ public final class BeamRender {
         });
     }
 
-    private static final float[][] UV = {{0, 0}, {1, 0}, {1, 1}, {0, 1}};
+    /** The last render path written to the log, so that each change of path is logged once. */
+    private static BeamPath.@Nullable Kind loggedKind;
+
+    private static final float[][] UV ={{0, 0}, {1, 0}, {1, 1}, {0, 1}};
 
     private static void vertices(PoseStack.Pose last, VertexConsumer buffer, V3[] face, int colour, boolean reversed) {
         V3 normal = face[1].sub(face[0]).cross(face[3].sub(face[0])).unit();
