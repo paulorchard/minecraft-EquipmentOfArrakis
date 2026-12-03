@@ -2,6 +2,7 @@ package com.paulorchard.islandcraft.equipmentofarrakis.client;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.world.entity.player.Player;
 import net.neoforged.fml.ModList;
 import org.jspecify.annotations.Nullable;
 
@@ -48,6 +49,27 @@ public final class OtherMods {
             return type.isInstance(renderState)
                     && (boolean) type.getMethod("playerAnimLib$isFirstPersonPass").invoke(renderState);
         } catch (ReflectiveOperationException | RuntimeException e) {
+            return false;
+        }
+    }
+
+    private static @Nullable Method movementClimbing;
+    private static boolean movementMissing;
+
+    /**
+     * Movement of Arrakis has a climb or vault in progress for this player (its public {@code api.Climbing}); it then
+     * draws its own arms and hides the hands. On a client it answers only for the local player.
+     */
+    public static boolean movementClimbing(Player player) {
+        if (movementMissing || !ModList.get().isLoaded("islandcraft_movementofarrakis")) return false;
+        try {
+            if (movementClimbing == null) {
+                movementClimbing = Class.forName("com.paulorchard.islandcraft.movementofarrakis.api.Climbing")
+                        .getMethod("isClimbing", Player.class);
+            }
+            return (boolean) movementClimbing.invoke(null, player);
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            movementMissing = true;
             return false;
         }
     }

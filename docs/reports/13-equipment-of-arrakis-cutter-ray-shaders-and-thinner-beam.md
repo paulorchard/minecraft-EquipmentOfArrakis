@@ -75,6 +75,14 @@ stills were taken.
   shaders off, and Iris logged no missing program. The beam with shaders on is therefore still unexplained. The build
   now logs `CutterRay beam drawn with the ... render types (shader pack in use: ...)` each time the path changes, so the
   next test log shows which path drew.
+- Second manual test (owner, 23:19): the log shows `CutterRay beam drawn with the BEACON render types (shader pack in
+  use: true)`, so with Solas the beam path runs. The owner saw the held device sit lower with shaders on (screenshots
+  `2026-12-02_23.23.06` and `23.23.09`); the world view is the same in both. Iris draws the first-person hand pass
+  itself (`pathways/HandRenderer`: the same 70° hud FOV, but the view bob put into the projection and a fresh pose
+  stack) instead of vanilla's; why that lowers the PAL-drawn device is not yet found.
+- Owner request: with Movement of Arrakis, a climb or vault hid the ray but left the pose's arms, so two pairs of arms
+  showed. The hold now counts a climb (Movement's public `api.Climbing.isClimbing`, by reflection, optional) as a reason
+  the gear is off: the pose and the beam stop for the climb and come back after it.
 
 ## How the owner can see it
 

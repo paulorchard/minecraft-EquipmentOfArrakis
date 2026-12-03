@@ -52,6 +52,8 @@ final class CutterHold {
         if (player.isRemoved()) return "removed";
         if (player.isSpectator()) return "spectator";
         if (WormAttack.gearHidden(player)) return "gear hidden (worm death view)";
+        // Movement of Arrakis draws its own arms for a climb or a vault; the pose's arms would be a second pair.
+        if (OtherMods.movementClimbing(player)) return "climbing (Movement of Arrakis)";
         return null;
     }
 
