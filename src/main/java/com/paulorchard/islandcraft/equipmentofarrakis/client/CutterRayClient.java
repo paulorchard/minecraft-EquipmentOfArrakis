@@ -20,6 +20,7 @@ final class CutterRayClient {
         CutterTuningLoader.register(modBus);
         CutterHold.register(modBus, gameBus);
         BeamRender.register(modBus, gameBus);
+        com.paulorchard.islandcraft.equipmentofarrakis.client.effects.CutterEffectsClient.register(modBus, gameBus);
         if (OtherMods.palPresent()) {
             CutterPose.register(modBus, gameBus);
         }

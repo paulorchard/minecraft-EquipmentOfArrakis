@@ -3,6 +3,7 @@
   "package": "com.paulorchard.islandcraft.equipmentofarrakis.mixin",
   "compatibilityLevel": "JAVA_25",
   "client": [
+    "LevelRendererAccess",
     "LivingEntityRendererMixin"
   ],
   "injectors": {

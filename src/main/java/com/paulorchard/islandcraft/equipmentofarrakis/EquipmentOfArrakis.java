@@ -23,6 +23,7 @@ public final class EquipmentOfArrakis {
 
     public EquipmentOfArrakis(IEventBus modBus) {
         EquipmentItems.register(modBus);
+        EquipmentParticles.register(modBus);
         ShieldMarker.register(modBus, NeoForge.EVENT_BUS);
         modBus.addListener(ShieldNetwork::register);
         ShieldServer.register(NeoForge.EVENT_BUS);

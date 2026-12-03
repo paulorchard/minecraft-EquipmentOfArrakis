@@ -10,6 +10,8 @@ import com.paulorchard.islandcraft.equipmentofarrakis.item.ShieldBatteryItem;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundBlockDestructionPacket;
+import net.minecraft.network.protocol.game.ClientboundLevelEventPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -18,6 +20,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.LevelEvent;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
@@ -53,6 +57,11 @@ public final class CutterRayServer {
 
     private static final Map<UUID, Firing> FIRING = new HashMap<>();
     private static final Map<UUID, Long> LAST_MESSAGE = new HashMap<>();
+    /**
+     * Test only: break this many times slower, so that the melt can be watched. Set with the system property
+     * {@code arrakis.cutter.slowdown} (the development harness sets it in the integrated server's JVM); 1 otherwise.
+     */
+    private static final String SLOWDOWN = "arrakis.cutter.slowdown";
 
     private CutterRayServer() {}
 
@@ -173,7 +182,7 @@ public final class CutterRayServer {
                             || new ItemStack(Items.IRON_PICKAXE).isCorrectToolForDrops(candidate);
                     if (progress > 0 && right) {
                         target = pos.immutable();
-                        perTick = progress;
+                        perTick = progress / Math.max(1, Integer.getInteger(SLOWDOWN, 1));
                         block = candidate;
                     }
                 }
@@ -188,6 +197,10 @@ public final class CutterRayServer {
             boolean done = withIronPickaxe(player, () -> player.gameMode.destroyBlock(pos));
             clearCrack(state, player);
             if (done) {
+                // The game sends the break's sound and crumbs to everyone but the breaker, who would have made them
+                // locally; the ray's breaker did not, so they get them too.
+                player.connection.send(new ClientboundLevelEventPacket(LevelEvent.PARTICLES_DESTROY_BLOCK, pos,
+                        Block.getId(was), false));
                 EquipmentOfArrakis.LOGGER.info("CutterRay broke {} at {} {} {} in {} ticks [{}]",
                         BuiltInRegistries.BLOCK.getKey(was.getBlock()), pos.getX(), pos.getY(), pos.getZ(), ticks,
                         player.getPlainTextName());
@@ -202,7 +215,9 @@ public final class CutterRayServer {
         if (previous != null && shown == null) clearCrack(state, player);
         int stage = state.mining.stage();
         if (shown != null && stage != state.shownStage) {
+            // To every other player near; the game leaves out the one whose id it is, who would draw their own.
             level.destroyBlockProgress(player.getId(), shown, stage);
+            player.connection.send(new ClientboundBlockDestructionPacket(player.getId(), shown, stage));
             state.shownStage = stage;
             state.shownPos = shown;
         }
@@ -219,6 +234,9 @@ public final class CutterRayServer {
     private static void clearCrack(Firing state, ServerPlayer player) {
         if (state.shownPos != null && state.level != null) {
             state.level.destroyBlockProgress(player.getId(), state.shownPos, -1);
+            if (!player.hasDisconnected()) {
+                player.connection.send(new ClientboundBlockDestructionPacket(player.getId(), state.shownPos, -1));
+            }
         }
         state.shownPos = null;
         state.shownStage = -1;

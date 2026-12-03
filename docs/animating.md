@@ -31,7 +31,36 @@ defaults (and one log line). The pack `resourcepacks/cutterraytune` in the test 
 | `glow.thickness_px`, `glow.colour`, `glow.alpha` | the coloured box round the core: thickness, colour, opacity (default 0.9, `#ff6a2a`, 0.35). Only its back faces are drawn, behind the core, so the core stays white |
 | `glow.muzzle_glow_px` | side of a small glow cube at the muzzle; 0 is off (default) |
 | `impact.square_px`, `impact.square_lift` | the white square on the face hit: side in pixels, lift off the face in blocks (6, 0.01) |
-| `impact.glow_px`, `impact.glow_alpha`, `impact.glow_lift` | the glow round it, drawn as a frame so the white square is not covered: outer side in pixels, opacity, lift (16, 0.4, 0.02) |
+| `impact.glow_px` | **unused since 0.14.0**: the heat glow below replaced the fixed impact glow |
+| `impact.glow_alpha`, `impact.glow_lift` | the heat glow's opacity and lift off the face (0.4, 0.02); its hot centre is 1.6 times as opaque |
+
+### The effects where the beam meets a block (since 0.14.0)
+
+All in the `effects` object of the same file, client only, read on F3 + T like the rest. Units: px is 1/16 block, seconds, blocks per second; colours `"#rrggbb"`. One log line says when they load (`CutterRay effects tuning loaded (...)`). Defaults are the owner's previs numbers.
+
+| Key | Meaning (default) |
+|---|---|
+| `sparks.per_tick` | sparks thrown each tick while the beam hits a block; fractions carry over (3) |
+| `sparks.speed`, `sparks.speed_spread` | speed in blocks/s, times 1 ± spread; plus an upward push of 0.15 × speed (3.5, 0.5) |
+| `sparks.life_s` | life in seconds, times 0.7 to 1.3 (0.2) |
+| `sparks.cone_deg` | half-angle of the cone round the face's outward normal (42) |
+| `sparks.gravity` | blocks/s²; air drag keeps 0.8 of the speed per second (12) |
+| `sparks.streak_s`, `sparks.width_px` | the streak's length in seconds of travel and its width (0.035, 0.5) |
+| `sparks.bounce` | vertical speed kept on the one bounce off the ground; sideways keeps 0.6 (0.35) |
+| `sparks.colours` | over the spark's life, evenly spaced, birth to death; opaque until the last 15 % (5 colours, white to dark orange-red) |
+| `drips.per_second` | drips per second, fraction kept across ticks, within 1.5 px of the hit point (9) |
+| `drips.hang_s` | seconds a drip sticks before sliding, times 0.6 to 1.4 (0.35) |
+| `drips.slide_speed` | blocks/s down the face, times 1 + min(age, 2), with a slight wobble (0.5) |
+| `drips.detach_per_s` | chance per second a sliding drip comes loose; otherwise it falls at the face's lower edge (0.3) |
+| `drips.cool_s` | seconds from full heat to cold while falling; on the face 0.45 as fast. Below 0 it fades out over 0.12 more, in the air (1.1) |
+| `drips.size_px` | size, times 0.7 to 1.3 (1.2) |
+| `drips.trail` | a sliding drip leaves a dot every 0.025 s: 0.6 its size, cooling 1.4 times as fast, gone below 0.15 (true) |
+| `drips.colours` | over temperature 1, 0.8, 0.6, 0.38, 0.2, 0 (6 colours, yellow-orange to dark grey). Drips hotter than 0.35 have a soft glow round them |
+| `burst.sparks`, `burst.molten_bits` | when the block breaks: sparks in an 85° cone at 1.2 × speed, and molten bits flung out that fall and cool like drips (22, 10) |
+| `heat_glow.start_px`, `heat_glow.at_break_px` | the heat glow's width on the face, from no progress to the break (10, 26) |
+| `heat_glow.colours` | its colour at the start, at the break, and its hot centre (0.35 of its width) (`#ff6a2a`, `#ff2a10`, `#fff0c0`) |
+
+Which way drips go: on a side face they slide down; on a top face (firing at the floor) they cool and fade where they are; on a bottom face (a ceiling) they fall at once. A falling drip that touches anything is gone at once, so nothing lands. At most 200 live particles per player. Debug view (`/arrakis_cutter debug true`) shows the heat and the live count.
 
 The beam's range is not here: it is `CutterRay.RANGE` (5). Since 0.12.0 the box is 4 x 14 x 4 px with its long side along **Z** and the barrel towards -Z (north), so that with
 no rotation it lies along the arm, in line with it, barrel forward, in both views (the hand frame's -Z is forward along
